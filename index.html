@@ -2,60 +2,178 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Enjoy bio Hair Spa - Sensorial Experience</title>
     <link rel="icon" type="image/png" href="logo chiaro.png">
     <link rel="stylesheet" href="dark-luxury.css">
+    <link rel="stylesheet" href="dashboard-preview.css">
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="apple-touch-icon" href="icon-192.png">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-    
-<div class="top-nav" style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
-    <button id="viewSettings" class="view-settings">Display: Relaxed</button>
-    <img src="logo oro2_063930.png" alt="Enjoy Bio Hair Spa" style="height: 38px; flex-shrink:0;">
-    <button id="openAuth" class="auth-trigger-btn">Area Riservata</button>
-</div>
-    <div class="gateway-container">
-        
-        <div class="luxury-card" style="background-image: url('Singola.png');">
-            <div class="card-overlay">
-                <div class="card-content">
-                    <span class="card-subtitle">Esperienza Unica</span>
-                    <h2 class="card-title">Seduta di Benessere</h2>
-                    <p class="card-text">Il tuo momento dedicato, su misura.</p>
-                    <a href="prenotazione.html" class="elegant-btn">Prenota Rituale</a>
-                </div>
-            </div>
+
+<!-- ========== TOP BAR ========== -->
+<header class="dash-topbar">
+    <button id="btnMenu" class="dash-hamburger" aria-label="Apri menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <img src="logo oro2_063930.png" alt="Enjoy Bio Hair Spa" class="dash-logo">
+    <!-- Non loggata: "Accedi" (apre il login). Loggata: "Ciao, Nome" (apre l'account). Gestito da dashboard-preview.js -->
+    <button id="dashAuthBtn" class="dash-auth-btn" style="visibility:hidden;">Accedi</button>
+</header>
+
+<!-- ========== MENU LATERALE ========== -->
+<div id="menuOverlay" class="dash-overlay"></div>
+<nav id="sideMenu" class="dash-sidemenu" aria-label="Menu principale">
+    <button id="btnCloseMenu" class="dash-close-menu" aria-label="Chiudi menu">&times;</button>
+    <ul>
+        <li style="border:none; padding:14px 10px 4px; font-size:0.66rem; letter-spacing:1.5px; color:var(--dash-gold);">LA MIA AREA</li>
+        <li><a href="mio-account.html">Il mio account</a></li>
+        <li><a href="appuntamenti.html">Appuntamenti</a></li>
+        <li><a href="il-mio-percorso.html">Il mio percorso</a></li>
+        <li><a href="notifiche.html">Notifiche</a></li>
+
+        <li style="border:none; padding:18px 10px 4px; font-size:0.66rem; letter-spacing:1.5px; color:var(--dash-gold);">SERVIZI</li>
+        <li><a href="prenotazione.html">Prenota</a></li>
+        <li><a href="percorsi.html">Crea il tuo percorso</a></li>
+        <li><a href="pacchetti.html">Pacchetti</a></li>
+        <li><a href="in-arrivo.html?voce=missioni">Missioni <span class="dash-soon">presto</span></a></li>
+        <li><a href="in-arrivo.html?voce=regali">Regali e voucher <span class="dash-soon">presto</span></a></li>
+
+        <li style="border:none; padding:18px 10px 4px; font-size:0.66rem; letter-spacing:1.5px; color:var(--dash-gold);">SALONE</li>
+        <li><a href="dove-siamo.html">Dove siamo e orari</a></li>
+        <li><a href="assistenza.html">Assistenza</a></li>
+        <li><a href="https://g.page/r/CfgSpb8AqWqfEBE/review" target="_blank" rel="noopener">Lascia una recensione</a></li>
+
+        <li style="margin-top:10px;"><button id="btnLogout" class="dash-logout">Esci</button></li>
+    </ul>
+</nav>
+
+<main class="dash-main">
+
+    <!-- ========== COMPLETA LA TUA APP (notifiche + installazione) ========== -->
+    <section id="dashSetup" class="dash-setup" style="display:none;">
+        <p class="dash-setup-title">Completa la tua app</p>
+
+        <div id="dashSetupNotifiche" class="dash-setup-row" style="display:none;">
+            <span class="dash-setup-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+            </span>
+            <span class="dash-setup-text">
+                <span id="dashSetupNotificheTitolo" class="dash-setup-name">Attiva le notifiche</span>
+                <span id="dashSetupNotificheSub" class="dash-setup-sub">Promemoria e novità dal salone</span>
+            </span>
+            <button id="btnDashNotifiche" type="button" class="dash-setup-btn">Attiva</button>
         </div>
 
-        <div class="luxury-card" style="background-image: url('percorso.png');">
-            <div class="card-overlay">
-                <div class="card-content">
-                    <span class="card-subtitle">Continuità e Cura</span>
-                    <h2 class="card-title">Percorso Sensoriale</h2>
-                    <p class="card-text">Un programma continuo per la bellezza dei tuoi capelli.</p>
-                    <a href="percorsi.html" class="elegant-btn">Componi il Percorso</a>
-                </div>
-            </div>
+        <div id="dashSetupInstalla" class="dash-setup-row" style="display:none;">
+            <span class="dash-setup-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+            </span>
+            <span class="dash-setup-text">
+                <span class="dash-setup-name">Installa l'app</span>
+                <span id="dashSetupInstallaSub" class="dash-setup-sub">Apri Enjoy con un tocco</span>
+            </span>
+            <button id="btnDashInstalla" type="button" class="dash-setup-btn">Installa</button>
         </div>
+    </section>
 
+    <!-- ========== ICONE RAPIDE ========== -->
+    <section class="dash-quicklinks">
+        <a href="percorsi.html" class="dash-quicklink">
+            <span class="dash-quickicon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h5a4 4 0 0 0 0-8h-2a4 4 0 0 1 0-8h5"/></svg></span>
+            <span>Crea percorso</span>
+        </a>
+        <a href="pacchetti.html" class="dash-quicklink">
+            <span class="dash-quickicon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></span>
+            <span>Pacchetti</span>
+        </a>
+        <a href="in-arrivo.html?voce=missioni" class="dash-quicklink">
+            <span class="dash-quickicon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
+            <span>Missioni</span>
+        </a>
+        <a href="in-arrivo.html?voce=regali" class="dash-quicklink">
+            <span class="dash-quickicon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9M12 8c-2-4-6-3-5 0M12 8c2-4 6-3 5 0"/></svg></span>
+            <span>Regali</span>
+            <span class="dash-soon">presto</span>
+        </a>
+    </section>
+
+    <!-- ========== RICERCA ========== -->
+    <section class="dash-search">
+        <input type="search" placeholder="Cerca servizi, prodotti..." aria-label="Cerca">
+    </section>
+
+    <!-- ========== RIPRENOTA (visibile solo se c'è uno storico) ========== -->
+    <section id="rebookSection" class="dash-rebook" style="display:none;">
+        <div class="dash-rebook-card">
+            <div>
+                <span id="rebookLabel" class="dash-rebook-label">La tua ultima volta</span>
+                <p id="rebookServices" class="dash-rebook-services"></p>
+            </div>
+            <a id="rebookLink" href="prenotazione.html" class="elegant-btn">Riprenota</a>
+        </div>
+    </section>
+
+    <!-- ========== IN EVIDENZA (futuro: ContenutiHome) ========== -->
+    <section class="dash-section">
+        <h3 class="dash-section-title">In evidenza</h3>
+        <div class="dash-carousel">
+            <div class="dash-card-promo"><span>Promozione</span></div>
+            <div class="dash-card-promo"><span>Consiglio del mese</span></div>
+            <div class="dash-card-promo"><span>Cura dei capelli</span></div>
+        </div>
+    </section>
+
+    <!-- ========== GIOCO DEL GIORNO (nascosto per il lancio) ========== -->
+    <a href="#" class="dash-banner dash-banner-game" style="display:none;">
+        <div>
+            <span class="dash-banner-title">Gioco del giorno</span>
+            <span class="dash-banner-sub">Gira e scopri il tuo premio</span>
+        </div>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M3 12h7M14 12h7"/></svg>
+    </a>
+
+    <!-- ========== AREA PREMIUM (teaser statico) ========== -->
+    <div class="dash-banner dash-banner-premium">
+        <div>
+            <span class="dash-banner-title">Area Premium</span>
+            <span class="dash-banner-sub">Missioni e vantaggi esclusivi, in arrivo</span>
+        </div>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
     </div>
 
+    <!-- ========== PERCORSI CONSIGLIATI ========== -->
+    <section id="packagesSection" class="dash-section" style="display:none;">
+        <h3 class="dash-section-title">Percorsi consigliati</h3>
+        <div id="packagesCarousel" class="dash-carousel"></div>
+    </section>
+
+    <!-- ========== PRENOTAZIONE RAPIDA ========== -->
+    <section id="quickBookSection" class="dash-section" style="display:none;">
+        <h3 class="dash-section-title">Prenotazione rapida</h3>
+        <div id="quickGrid" class="dash-quickgrid"></div>
+    </section>
+
+</main>
+
+<!-- La barra in basso la disegna bottom-nav.js (uguale in tutte le pagine) -->
+
+<!-- ========== MODAL LOGIN / REGISTRAZIONE ========== -->
 <div id="authModal" class="modal-overlay">
     <div class="modal-content">
         <span id="closeAuth" class="close-btn">&times;</span>
-        
+
         <div id="loginSection">
             <h3 style="color: var(--gold); letter-spacing: 3px; font-weight: 200;">BENVENUTA</h3>
             <p style="font-size: 0.8rem; letter-spacing: 2px; color: #666; margin-bottom: 20px;">IN ENJOY</p>
-            
+
             <div class="auth-form-group">
                 <input type="email" id="authEmail" placeholder="Email" class="auth-input">
                 <input type="password" id="authPassword" placeholder="Password" class="auth-input">
-                
+
                 <button id="btnLogin" class="elegant-btn" style="width: 100%; margin-top: 10px;">Accedi</button>
                 <div style="text-align: center; margin-top: 15px;">
 <button type="button" id="btnResetPassword" style="background:none; border:none; color:var(--gold, #c5a059); cursor:pointer; font-size:0.75rem; text-transform:uppercase; text-decoration:underline; letter-spacing:1px; font-weight:500;">Password dimenticata?</button>                </div>
@@ -65,17 +183,17 @@
         <div id="registerSection" style="display: none;">
             <h3 style="color: var(--gold); letter-spacing: 3px; font-weight: 200;">IL TUO PROFILO</h3>
             <p style="font-size: 0.7rem; letter-spacing: 2px; color: #666; margin-bottom: 20px;">UNISCITI ALL'ESPERIENZA</p>
-            
+
             <div class="auth-form-group">
                 <div style="display: flex; gap: 10px; margin-bottom: 10px;">
                     <input type="text" id="regName" placeholder="Nome *" class="auth-input" style="margin-bottom:0;">
                     <input type="text" id="regSurname" placeholder="Cognome *" class="auth-input" style="margin-bottom:0;">
                 </div>
-                
+
                 <input type="tel" id="regPhone" placeholder="Telefono *" class="auth-input">
                 <input type="email" id="regEmail" placeholder="Email *" class="auth-input">
                 <input type="password" id="regPassword" placeholder="Scegli Password *" class="auth-input">
-                
+
                 <div style="text-align: left; margin-bottom: 10px;">
                     <label style="font-size: 0.6rem; color: #555; text-transform: uppercase;">Data di Nascita (Opzionale)</label>
                     <input type="date" id="regBirth" class="auth-input" style="margin-top: 5px;">
@@ -84,7 +202,7 @@
                 <div style="display: flex; align-items: flex-start; gap: 10px; margin: 15px 0; text-align: left;">
                     <input type="checkbox" id="privacyCheck" style="margin-top: 3px;">
                     <label for="privacyCheck" style="font-size: 0.6rem; color: #666; line-height: 1.2;">
-                        Accetto la <a href="privacy.html" target="_blank" style="color: var(--gold); text-decoration: underline; font-weight: bold;">Privacy Policy</a> 
+                        Accetto la <a href="privacy.html" target="_blank" style="color: var(--gold); text-decoration: underline; font-weight: bold;">Privacy Policy</a>
                         e il trattamento dei dati personali ai fini della prenotazione e dei servizi Hair Spa. *
                     </label>
                 </div>
@@ -93,29 +211,18 @@
                 <button type="button" onclick="toggleAuth(false)" class="secondary-btn" style="background:none; border:none; color:#555; cursor:pointer; font-size:0.7rem; margin-top:15px; text-transform:uppercase;">Hai già un account? Accedi</button>
             </div>
         </div>
-        
+
         <p id="authMessage" class="auth-message"></p>
     </div>
 </div>
-    <script src="config.js"></script>
-    <script src="script.js"></script>
-    <script src="install-prompt.js"></script>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', async () => {
-            // Utilizzo la variabile supabase già inizializzata in script.js (o la recupero se necessario)
-            const { data: { user } } = await _supabase.auth.getUser();
-            const btnArea = document.getElementById('openAuth');
-
-            if (user && btnArea) {
-                btnArea.innerText = "IL MIO DIARIO DI BELLEZZA";
-                btnArea.onclick = function(e) {
-                    e.preventDefault();
-                    window.location.href = 'area-riservata.html';
-                };
-            }
-        });
-    </script>
+<script src="config.js"></script>
+<script src="script.js"></script>
+<script src="install-prompt.js"></script>
+<script src="push-notifiche.js"></script>
+<script src="dash-setup.js"></script>
+<script src="bottom-nav.js"></script>
+<script src="dashboard-preview.js"></script>
 
 </body>
 </html>

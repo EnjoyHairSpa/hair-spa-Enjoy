@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -591,6 +590,222 @@
             }
         }
 
+
+        /* =====================================================
+           NUOVO LAYOUT: scheda percorso, stati, schede in basso
+           ===================================================== */
+
+        .chip {
+            display: inline-block;
+            font-size: .66rem;
+            letter-spacing: 1px;
+            padding: 4px 11px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+        .chip-ok    { background: rgba(117,169,135,.16); color: #8fc2a1; }
+        .chip-gold  { background: rgba(201,173,120,.16); color: var(--lux-gold-light); }
+        .chip-muted { background: rgba(255,255,255,.07); color: var(--lux-muted); }
+
+        .btn-primario {
+            display: block;
+            width: 100%;
+            min-height: 48px;
+            padding: 13px;
+            background: linear-gradient(135deg, #dfc493, #b99a65);
+            color: #17140f;
+            border: none;
+            border-radius: 8px;
+            font-size: .72rem;
+            font-weight: 600;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .btn-primario:hover { filter: brightness(1.1); transform: translateY(-2px); }
+
+        .btn-secondario {
+            display: block;
+            width: 100%;
+            min-height: 46px;
+            padding: 12px;
+            margin-top: 10px;
+            background: transparent;
+            color: var(--lux-muted);
+            border: 1px solid rgba(255,255,255,.18);
+            border-radius: 8px;
+            font-size: .70rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .btn-secondario:hover { border-color: #b99a65; color: var(--lux-gold-light); }
+
+        /* Scheda del percorso in corso */
+        .hero-card {
+            background: linear-gradient(145deg, #292721, #191916 75%);
+            border: 1px solid rgba(201,173,120,.28);
+            border-radius: 16px;
+            padding: 22px 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,.28);
+        }
+        .hero-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .hero-scadenza { color: var(--lux-muted); font-size: .76rem; }
+        .hero-scadenza.urgente { color: #d9a566; }
+
+        .hero-main { display: flex; align-items: center; gap: 18px; }
+        .hero-ring { flex: 0 0 auto; width: 88px; height: 88px; }
+        .hero-ring .ring-bg { stroke: rgba(255,255,255,.10); }
+        .hero-ring .ring-fg { stroke: var(--lux-gold); }
+        .hero-ring .ring-num { fill: var(--lux-ivory); font-size: 21px; font-weight: 500; }
+        .hero-ring .ring-sub { fill: var(--lux-muted); font-size: 10px; }
+
+        .hero-info { min-width: 0; }
+        .hero-nome {
+            color: var(--lux-ivory);
+            font-size: 1.05rem;
+            letter-spacing: 1px;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+        .hero-restano { color: var(--lux-gold-light); font-size: .85rem; margin-top: 6px; }
+        .hero-fino    { color: var(--lux-muted); font-size: .76rem; margin-top: 3px; }
+
+        .servizi-titolo {
+            color: var(--lux-gold-light);
+            font-size: .68rem;
+            letter-spacing: 2.2px;
+            margin: 24px 0 6px;
+        }
+        .servizio-riga {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 2px;
+            border-bottom: 1px solid rgba(255,255,255,.08);
+            font-size: .88rem;
+        }
+        .servizio-riga:last-of-type { border-bottom: none; }
+        .servizio-riga .nome { min-width: 0; overflow-wrap: anywhere; }
+        .servizio-riga .esaurito { opacity: .55; }
+        .servizio-stato { flex: 0 0 auto; text-align: right; color: var(--lux-gold-light); font-size: .78rem; white-space: nowrap; }
+
+        .puntini { display: inline-flex; gap: 5px; align-items: center; }
+        .puntino {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            border: 1px solid var(--lux-gold);
+        }
+        .puntino.usato { background: var(--lux-gold); }
+
+        .mini-barra { display: inline-block; width: 56px; height: 4px; vertical-align: middle; margin-right: 8px;
+            background: rgba(255,255,255,.12); border-radius: 4px; overflow: hidden; }
+        .mini-barra > i { display: block; height: 100%; background: var(--lux-gold); }
+
+        .hero-card .btn-primario { margin-top: 20px; }
+
+        /* Proposta da confermare */
+        .proposta-nuova {
+            background: linear-gradient(145deg, #292721, #191916 75%);
+            border: 1px solid rgba(201,173,120,.5);
+            border-radius: 16px;
+            padding: 24px 20px;
+        }
+        .proposta-nuova .prezzo { color: #fff; font-size: 2.2rem; font-weight: 300; margin: 14px 0 4px; }
+        .proposta-nuova .sub { color: var(--lux-muted); font-size: .8rem; margin-bottom: 12px; }
+        .proposta-nuova .btn-primario { margin-top: 18px; }
+
+        /* Nessun percorso */
+        .vuoto-card {
+            text-align: center;
+            background: linear-gradient(145deg, #292721, #191916 75%);
+            border: 1px solid var(--lux-border);
+            border-radius: 16px;
+            padding: 30px 20px;
+        }
+        .vuoto-titolo { color: var(--lux-ivory); font-size: 1.05rem; letter-spacing: 1px; margin: 12px 0 8px; }
+        .vuoto-testo  { color: var(--lux-muted); font-size: .84rem; line-height: 1.65; margin-bottom: 20px; }
+
+        /* Schede Completati / Le mie richieste */
+        .tabs-wrap { margin-top: 38px; }
+        .tabs {
+            display: flex;
+            gap: 3px;
+            padding: 3px;
+            background: rgba(255,255,255,.04);
+            border-radius: 11px;
+        }
+        .tab {
+            flex: 1;
+            padding: 11px 6px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--lux-muted);
+            font-size: .76rem;
+            letter-spacing: .5px;
+            cursor: pointer;
+        }
+        .tab.attiva { background: rgba(201,173,120,.16); color: var(--lux-gold-light); }
+        .tab-pannello { margin-top: 16px; }
+        .tab-pannello[hidden] { display: none; }
+
+        .done-card {
+            background: linear-gradient(145deg, #25241f, #191916 80%);
+            border: 1px solid var(--lux-border);
+            border-radius: 13px;
+            padding: 16px 18px;
+            margin-bottom: 11px;
+        }
+        .done-card.scaduto { opacity: .75; }
+        .done-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .done-nome { color: var(--lux-ivory); font-size: .92rem; overflow-wrap: anywhere; }
+        .done-dettaglio { color: var(--lux-muted); font-size: .76rem; margin-top: 7px; line-height: 1.55; }
+
+
+        .servizio-sub { display: block; margin-top: 3px; color: var(--lux-muted); font-size: .72rem; }
+
+        .nota-proposta {
+            margin-top: 18px;
+            padding: 14px 16px;
+            border: 1px dashed rgba(201,173,120,.28);
+            border-radius: 10px;
+            color: var(--lux-muted);
+            font-size: .82rem;
+            line-height: 1.6;
+            font-style: italic;
+        }
+        .nota-proposta span {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--lux-gold-light);
+            font-size: .64rem;
+            font-style: normal;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+        }
+
+        .vuoto-icona { color: var(--lux-gold); font-size: 1.8rem; line-height: 1; }
+        .vuoto-card .chip { margin-bottom: 4px; }
+
+        @media (max-width: 600px) {
+            .hero-card { padding: 20px 16px; }
+            .hero-main { gap: 14px; }
+            .hero-ring { width: 80px; height: 80px; }
+            .hero-nome { font-size: .98rem; }
+        }
+
     </style>
 </head>
 
@@ -614,27 +829,50 @@
 </p>
 
 
-        <!-- PROPOSTA RICEVUTA -->
-        <div id="proposta-container"></div>
+        <!-- 1. PROPOSTA DA CONFERMARE (se c'è) -->
+        <div id="proposta-container" data-tour="proposta"></div>
 
-        <!-- PERCORSO ATTIVO -->
-        <div id="percorso-attivo-container"></div>
+        <!-- 2. PERCORSO IN CORSO -->
+        <div id="percorso-attivo-container" data-tour="percorso-attivo"></div>
 
-        <!-- STORICO RICHIESTE -->
-        <p class="section-label">STORICO RICHIESTE</p>
+        <!-- 3. NESSUN PERCORSO: invito a iniziare (lo riempie il JS solo se serve) -->
+        <div id="percorso-vuoto-container" data-tour="percorso-vuoto"></div>
 
-        <div id="storico-container">
-            <div class="empty-state">
-                Caricamento...
+        <!-- 4. SCHEDE: Completati / Le mie richieste -->
+        <div class="tabs-wrap" data-tour="storico">
+            <div class="tabs" role="tablist" aria-label="Storico">
+                <button type="button" class="tab attiva" role="tab" id="tab-completati"
+                        aria-selected="true" aria-controls="storico-percorsi-container" data-tab="completati">Completati</button>
+                <button type="button" class="tab" role="tab" id="tab-richieste"
+                        aria-selected="false" aria-controls="storico-container" data-tab="richieste">Le mie richieste</button>
+            </div>
+
+            <div id="storico-percorsi-container" class="tab-pannello" role="tabpanel" aria-labelledby="tab-completati"></div>
+
+            <div id="storico-container" class="tab-pannello" role="tabpanel" aria-labelledby="tab-richieste" hidden>
+                <div class="empty-state">Caricamento...</div>
             </div>
         </div>
 
-        <!-- STORICO PERCORSI -->
-        <p class="section-label">STORICO PERCORSI</p>
-
-        <div id="storico-percorsi-container"></div>
-
     </div>
+
+    <script>
+        // Cambio scheda Completati / Le mie richieste
+        (function () {
+            var tab = document.querySelectorAll('.tabs .tab');
+            tab.forEach(function (t) {
+                t.addEventListener('click', function () {
+                    tab.forEach(function (x) {
+                        var attiva = (x === t);
+                        x.classList.toggle('attiva', attiva);
+                        x.setAttribute('aria-selected', attiva ? 'true' : 'false');
+                    });
+                    document.getElementById('storico-percorsi-container').hidden = (t.dataset.tab !== 'completati');
+                    document.getElementById('storico-container').hidden = (t.dataset.tab !== 'richieste');
+                });
+            });
+        })();
+    </script>
 
     <script src="config.js"></script>
     <script src="il-mio-percorso.js"></script>

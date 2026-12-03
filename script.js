@@ -17,6 +17,21 @@ function toggleAuth(showRegister) {
     }
 }
 
+// Dopo il login: se una pagina protetta ci ha mandato qui (entro 15 minuti),
+// torniamo lì con i suoi parametri; altrimenti alla dashboard.
+function paginaDopoLogin() {
+    try {
+        const salvato = JSON.parse(sessionStorage.getItem('enjoyDopoLogin') || 'null');
+        sessionStorage.removeItem('enjoyDopoLogin');
+        if (salvato && salvato.url &&
+            (Date.now() - salvato.t) < 15 * 60 * 1000 &&
+            /^[a-z0-9\-]+\.html(\?[^#]*)?$/i.test(salvato.url)) {
+            return salvato.url;
+        }
+    } catch (e) { }
+    return 'index.html';
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     const isPrenotazionePage = window.location.pathname.includes('prenotazione.html');
     const authModal = document.getElementById('authModal');
@@ -28,8 +43,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Se l'utente è loggato, trasformiamo il bottone in "Diario"
     if (session && btnArea) {
-        btnArea.innerText = "IL MIO DIARIO DI BELLEZZA";
-        btnArea.onclick = (e) => {
+        btnArea.innerText = "Il mio profilo";
+            btnArea.onclick = (e) => {
             e.preventDefault();
             window.location.href = 'area-riservata.html';
         };
@@ -86,18 +101,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // Trasformazione immediata del bottone
                 const btnArea = document.getElementById('openAuth');
                 if (btnArea) {
-                    btnArea.innerText = "IL MIO DIARIO DI BELLEZZA";
+                    btnArea.innerText = "Il mio profilo";
                     btnArea.onclick = () => window.location.href = 'area-riservata.html';
                 }
 
-                // Chiudi modal e vai alla pagina corretta
-                const params = new URLSearchParams(window.location.search);
-                if (params.get('auth') === 'required') {
-                    window.location.href = "prenotazione.html";
-                } else {
-                    window.location.href = "area-riservata.html";
+                // Chiudi modal e vai alla pagina corretta (quella annotata o la dashboard)
+                window.location.href = paginaDopoLogin();
                 }
-            }
         };
     }
 

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Dove siamo - Enjoy Bio Hair Spa</title>
+    <link rel="icon" type="image/png" href="logo chiaro.png">
+    <link rel="stylesheet" href="dark-luxury.css">
+    <link rel="stylesheet" href="dashboard-preview.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { background: var(--dash-bg); }
+        .pg-top {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px; border-bottom: 1px solid var(--dash-border);
+            background: var(--dash-bg);
+        }
+        .pg-back {
+            color: var(--dash-gold); display: flex; align-items: center;
+            width: 44px; height: 44px; text-decoration: none;
+        }
+        .pg-logo { height: 34px; }
+        .pg-main {
+            max-width: 480px; margin: 0 auto; padding: 22px 16px 110px;
+            color: var(--dash-text);
+        }
+        .pg-title {
+            font-size: 1.2rem; font-weight: 300; letter-spacing: 4px;
+            text-transform: uppercase; text-align: center; margin: 4px 0 20px;
+        }
+        .pg-card {
+            background: var(--dash-bg-card); border: 1px solid var(--dash-border);
+            border-radius: 14px; padding: 16px; margin-bottom: 14px;
+        }
+        .pg-label {
+            font-size: 0.7rem; letter-spacing: 1.5px; color: var(--dash-gold);
+            margin: 0 0 8px; text-transform: uppercase;
+        }
+        .pg-text { font-size: 0.9rem; margin: 0; line-height: 1.55; }
+        .pg-dim { color: var(--dash-text-dim); }
+        .pg-gold { color: var(--dash-gold); }
+        .pg-map {
+            width: 100%; height: 190px; border: 0; border-radius: 10px;
+            margin-top: 14px; display: block; background: var(--dash-bg-card-2);
+        }
+        .pg-btns { display: flex; gap: 10px; margin-top: 14px; }
+        .pg-btn {
+            flex: 1; text-align: center; text-decoration: none;
+            border: 1px solid var(--dash-gold); color: var(--dash-gold);
+            border-radius: 22px; padding: 11px 8px; font-size: 0.72rem;
+            letter-spacing: 1px; text-transform: uppercase;
+        }
+        .pg-btn-primary { background: var(--dash-gold); color: #141210; font-weight: 600; }
+        .pg-sep { height: 12px; }
+        .pg-orario {
+            display: flex; justify-content: space-between;
+            font-size: 0.88rem; padding: 5px 0;
+        }
+        .pg-orario.chiuso { color: var(--dash-text-dim); }
+        .pg-orario.oggi { color: var(--dash-gold); }
+        .pg-stato { font-size: 0.75rem; margin: 10px 0 0; }
+    </style>
+</head>
+<body>
+
+<header class="pg-top">
+    <a href="index.html" class="pg-back" aria-label="Torna alla home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </a>
+    <img src="logo oro2_063930.png" alt="Enjoy Bio Hair Spa" class="pg-logo">
+    <span style="width:44px;"></span>
+</header>
+
+<main class="pg-main">
+    <h1 class="pg-title">Dove siamo</h1>
+
+    <!-- Indirizzo + mappa -->
+    <section class="pg-card">
+        <p class="pg-label">Enjoy Bio Hair Spa</p>
+        <p class="pg-text">Via Padova 50, 95127 Catania</p>
+        <p class="pg-text pg-dim">All'angolo con via Genova</p>
+
+        <iframe class="pg-map"
+                src="https://www.google.com/maps?q=Via%20Padova%2050%2C%2095127%20Catania&output=embed"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                title="Mappa Enjoy Bio Hair Spa"></iframe>
+
+        <div class="pg-btns">
+            <a id="btnApriMappe" class="pg-btn pg-btn-primary" target="_blank" rel="noopener"
+               href="https://www.google.com/maps/search/?api=1&query=Via+Padova+50,+95127+Catania">Apri in Mappe</a>
+            <a class="pg-btn" target="_blank" rel="noopener"
+               href="https://www.google.com/maps/dir/?api=1&destination=Via+Padova+50,+95127+Catania&travelmode=transit">Come arrivare</a>
+        </div>
+    </section>
+
+    <!-- Come arrivare -->
+    <section class="pg-card">
+        <p class="pg-label">In metro</p>
+        <p class="pg-text">Scendi a <span class="pg-gold">Giuffrida</span> e prendi via Genova: ci trovi all'angolo con via Padova, a meno di 5 minuti a piedi.</p>
+        <div class="pg-sep"></div>
+        <p class="pg-label">In auto</p>
+        <p class="pg-text">Parcheggio su strada nelle vie vicine.</p>
+    </section>
+
+    <!-- Orari -->
+    <section class="pg-card">
+        <p class="pg-label">Orari</p>
+        <div id="listaOrari"></div>
+        <p id="statoOra" class="pg-stato"></p>
+    </section>
+
+    <!-- Contatti -->
+    <div class="pg-btns">
+        <a class="pg-btn pg-btn-primary" href="tel:+390952165888">Chiama</a>
+        <a class="pg-btn" target="_blank" rel="noopener"
+           href="https://wa.me/390952165888?text=Ciao%2C%20vorrei%20un'informazione%20su%20come%20raggiungervi">WhatsApp</a>
+    </div>
+        <!-- Recensione Google -->
+    <section class="pg-card" style="margin-top:22px; text-align:center;">
+        <div style="color:var(--dash-gold); margin-bottom:8px;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
+        </div>
+        <p class="pg-text">Ti sei trovata bene da noi?</p>
+        <p class="pg-text pg-dim" style="font-size:0.8rem; margin-top:4px;">Racconta la tua esperienza su Google: aiuta altre persone a scoprire Enjoy.</p>
+        <div class="pg-btns">
+            <a class="pg-btn" target="_blank" rel="noopener"
+               href="https://g.page/r/CfgSpb8AqWqfEBE/review">Lascia una recensione</a>
+        </div>
+    </section>
+</main>
+
+<script src="config.js"></script>
+<script src="bottom-nav.js"></script>
+<script>
+    // ---------- Orari: per cambiarli basta modificare questa tabella ----------
+    // giorno: 0 = domenica, 1 = lunedì ... 6 = sabato (come Date.getDay)
+    // apre/chiude in formato "HH:MM"; null = chiuso
+    const ORARI = [
+        { giorno: 1, nome: 'Lunedì',    apre: null,    chiude: null },
+        { giorno: 2, nome: 'Martedì',   apre: '09:30', chiude: '18:30' },
+        { giorno: 3, nome: 'Mercoledì', apre: '09:30', chiude: '18:30' },
+        { giorno: 4, nome: 'Giovedì',   apre: '09:30', chiude: '18:30' },
+        { giorno: 5, nome: 'Venerdì',   apre: '09:30', chiude: '19:00' },
+        { giorno: 6, nome: 'Sabato',    apre: '09:30', chiude: '19:00' },
+        { giorno: 0, nome: 'Domenica',  apre: null,    chiude: null }
+    ];
+
+    const formattaOra = hhmm => hhmm.replace(/^0/, '').replace(':', ':');
+    const inMinuti = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+
+    const adesso = new Date();
+    const oggi = adesso.getDay();
+    const minutiOra = adesso.getHours() * 60 + adesso.getMinutes();
+
+    const lista = document.getElementById('listaOrari');
+    ORARI.forEach(o => {
+        const riga = document.createElement('div');
+        riga.className = 'pg-orario' + (o.apre ? '' : ' chiuso') + (o.giorno === oggi ? ' oggi' : '');
+
+        const nome = document.createElement('span');
+        nome.textContent = o.nome + (o.giorno === oggi ? ' \u00b7 oggi' : '');
+
+        const ore = document.createElement('span');
+        ore.textContent = o.apre ? formattaOra(o.apre) + ' \u2013 ' + formattaOra(o.chiude) : 'Chiuso';
+
+        riga.appendChild(nome);
+        riga.appendChild(ore);
+        lista.appendChild(riga);
+    });
+
+    // Aperto adesso?
+    const orarioOggi = ORARI.find(o => o.giorno === oggi);
+    const stato = document.getElementById('statoOra');
+    if (orarioOggi && orarioOggi.apre &&
+        minutiOra >= inMinuti(orarioOggi.apre) && minutiOra < inMinuti(orarioOggi.chiude)) {
+        stato.textContent = 'Aperto adesso';
+        stato.className = 'pg-stato pg-gold';
+    } else {
+        stato.textContent = 'Chiuso adesso';
+        stato.className = 'pg-stato pg-dim';
+    }
+
+    // ---------- Su iPhone "Apri in Mappe" usa Mappe di Apple ----------
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+    if (isIOS) {
+        document.getElementById('btnApriMappe').href =
+            'https://maps.apple.com/?q=Enjoy+Bio+Hair+Spa&address=Via+Padova+50,+95127+Catania';
+    }
+</script>
+</body>
+</html>

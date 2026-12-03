@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>In arrivo - Enjoy Bio Hair Spa</title>
+    <link rel="icon" type="image/png" href="logo chiaro.png">
+    <link rel="stylesheet" href="dark-luxury.css">
+    <link rel="stylesheet" href="dashboard-preview.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { background: var(--dash-bg); }
+        .ia-top {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px; border-bottom: 1px solid var(--dash-border);
+            background: var(--dash-bg);
+        }
+        .ia-back {
+            color: var(--dash-gold); display: flex; align-items: center;
+            width: 44px; height: 44px; justify-content: flex-start; text-decoration: none;
+        }
+        .ia-logo { height: 34px; }
+        .ia-main {
+            max-width: 420px; margin: 0 auto; padding: 48px 24px 110px;
+            text-align: center; color: var(--dash-text);
+        }
+        .ia-icon {
+            width: 96px; height: 96px; margin: 0 auto 22px; border-radius: 50%;
+            border: 1px solid var(--dash-gold); background: rgba(201, 163, 90, 0.06);
+            display: flex; align-items: center; justify-content: center; color: var(--dash-gold);
+        }
+        .ia-badge {
+            display: inline-block; font-size: 0.68rem; letter-spacing: 1.5px;
+            color: var(--dash-gold); border: 1px solid var(--dash-border);
+            border-radius: 12px; padding: 3px 12px; margin-bottom: 14px;
+        }
+        .ia-title {
+            font-size: 1.3rem; font-weight: 300; letter-spacing: 4px;
+            text-transform: uppercase; margin: 0 0 14px;
+        }
+        .ia-text {
+            font-size: 0.9rem; color: var(--dash-text-dim);
+            line-height: 1.65; margin: 0 0 32px;
+        }
+        .ia-btn {
+            display: block; width: 100%; box-sizing: border-box;
+            border: 1px solid var(--dash-gold); color: var(--dash-gold); background: transparent;
+            border-radius: 24px; padding: 13px; font-size: 0.78rem;
+            letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none;
+            cursor: pointer; font-family: inherit;
+        }
+        .ia-btn-primary {
+            background: var(--dash-gold); color: #141210; font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .ia-btn-primary.fatto {
+            background: transparent; color: var(--dash-gold); font-weight: 400; cursor: default;
+        }
+        .ia-nota {
+            font-size: 0.75rem; color: var(--dash-text-dim);
+            margin: -4px 0 16px; min-height: 1em;
+        }
+    </style>
+</head>
+<body>
+
+<header class="ia-top">
+    <a href="index.html" class="ia-back" aria-label="Torna alla home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </a>
+    <img src="logo oro2_063930.png" alt="Enjoy Bio Hair Spa" class="ia-logo">
+    <span style="width:44px;"></span>
+</header>
+
+<main class="ia-main">
+    <div id="iaIcon" class="ia-icon"></div>
+    <span class="ia-badge">IN ARRIVO</span>
+    <h1 id="iaTitle" class="ia-title"></h1>
+    <p id="iaText" class="ia-text"></p>
+    <button id="iaAvvisami" type="button" class="ia-btn ia-btn-primary" style="display:none;">Avvisami quando arriva</button>
+    <p id="iaNota" class="ia-nota"></p>
+    <a href="index.html" class="ia-btn">Torna alla home</a>
+</main>
+
+<script src="config.js"></script>
+<script src="bottom-nav.js"></script>
+<script>
+    // Contenuti delle funzioni in arrivo: per aggiungerne una basta una nuova voce qui.
+    // Niente date, punti o premi promessi.
+    const VOCI_IN_ARRIVO = {
+        missioni: {
+            titolo: 'Missioni',
+            testo: 'Piccoli obiettivi per prenderti cura dei tuoi capelli tutto l\'anno, passo dopo passo. Ci stiamo lavorando.',
+            icona: '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>'
+        },
+        regali: {
+            titolo: 'Regali',
+            testo: 'Presto potrai regalare un momento Enjoy a chi vuoi bene, direttamente dall\'app.',
+            icona: '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9M12 8c-2-4-6-3-5 0M12 8c2-4 6-3 5 0"/></svg>'
+        }
+    };
+
+    const VOCE_GENERICA = {
+        titolo: 'Novità',
+        testo: 'Stiamo preparando qualcosa di nuovo per te. Torna a trovarci presto.',
+        icona: '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>'
+    };
+
+    const chiave = (new URLSearchParams(window.location.search).get('voce') || '').toLowerCase();
+    const voceNota = Object.prototype.hasOwnProperty.call(VOCI_IN_ARRIVO, chiave);
+    const voce = voceNota ? VOCI_IN_ARRIVO[chiave] : VOCE_GENERICA;
+
+    document.getElementById('iaIcon').innerHTML = voce.icona;
+    document.getElementById('iaTitle').textContent = voce.titolo;
+    document.getElementById('iaText').textContent = voce.testo;
+    document.title = voce.titolo + ' - Enjoy Bio Hair Spa';
+
+    // ---------- Pulsante "Avvisami quando arriva" (tabella avvisi_funzioni) ----------
+    const btnAvvisami = document.getElementById('iaAvvisami');
+    const nota = document.getElementById('iaNota');
+
+    function mostraFatto() {
+        btnAvvisami.textContent = 'Ti avviseremo \u2713';
+        btnAvvisami.classList.add('fatto');
+        btnAvvisami.disabled = true;
+        nota.textContent = 'Riceverai un messaggio appena sarà pronto.';
+    }
+
+    async function preparaAvvisami() {
+        if (!voceNota) return; // pagina generica: niente pulsante
+
+        btnAvvisami.style.display = 'block';
+
+        let user = null;
+        try {
+            const res = await _supabase.auth.getUser();
+            user = res.data ? res.data.user : null;
+        } catch (e) { user = null; }
+
+        // Non loggata: il pulsante porta alla home per accedere
+        if (!user) {
+            btnAvvisami.textContent = 'Accedi per essere avvisata';
+            btnAvvisami.addEventListener('click', () => { window.location.href = 'index.html'; });
+            return;
+        }
+
+        // Già richiesto in passato?
+        try {
+            const { data, error } = await _supabase
+                .from('avvisi_funzioni')
+                .select('id')
+                .eq('voce', chiave)
+                .maybeSingle();
+            if (!error && data) { mostraFatto(); return; }
+        } catch (e) {
+            console.error('Errore lettura avvisi:', e);
+        }
+
+        btnAvvisami.addEventListener('click', async () => {
+            if (btnAvvisami.disabled) return;
+            btnAvvisami.disabled = true;
+            btnAvvisami.textContent = '...';
+            nota.textContent = '';
+
+            const { error } = await _supabase
+                .from('avvisi_funzioni')
+                .insert({ voce: chiave });
+
+            // 23505 = riga già presente: per la cliente è comunque "fatto"
+            if (!error || error.code === '23505') {
+                mostraFatto();
+            } else {
+                console.error('Errore salvataggio avviso:', error);
+                btnAvvisami.disabled = false;
+                btnAvvisami.textContent = 'Avvisami quando arriva';
+                nota.textContent = 'Non è stato possibile salvare. Riprova tra poco.';
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', preparaAvvisami);
+</script>
+</body>
+</html>

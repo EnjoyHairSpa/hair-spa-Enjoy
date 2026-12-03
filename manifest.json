@@ -1,8 +1,8 @@
 {
   "name": "Enjoy Bio Hair Spa",
   "short_name": "Enjoy Hair Spa",
-  "description": "Area riservata clienti Enjoy Bio Hair Spa - prenotazioni e notifiche",
-  "start_url": "./area-riservata.html",
+  "description": "L'app di Enjoy Bio Hair Spa: prenotazioni, percorsi e notifiche",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

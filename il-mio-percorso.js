@@ -1,6 +1,13 @@
-
 // il-mio-percorso.js
-// Mostra alla cliente la proposta in attesa di risposta e lo storico delle richieste.
+// Pagina "Il mio percorso": proposta da confermare, percorso in corso,
+// invito a iniziare (se non c'è nulla), schede Completati e Le mie richieste.
+
+// Pagine a cui portano i pulsanti. Se i nomi dei tuoi file sono diversi, cambiali qui.
+const PAGINA_PRENOTAZIONE = 'prenotazione.html';
+const PAGINA_PACCHETTI = 'pacchetti.html';
+const PAGINA_RICHIESTA = 'percorsi.html';
+// Fino a quanti puntini mostrare per un servizio: oltre, si usa una barretta con "3 su 8"
+const MAX_PUNTINI = 6;
 
 document.addEventListener('DOMContentLoaded', async () => {
     const { data: { session } } = await _supabase.auth.getSession();
@@ -9,32 +16,119 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    await caricaRichieste(session.user.id);
-    const scaduti = await caricaPercorsoAttivo(session.user.id);
-    await caricaStoricoPercorsi(session.user.id, scaduti);
+    await caricaTutto(session.user.id);
 });
 
-async function caricaRichieste(userId) {
-    const { data: richieste, error } = await _supabase
-        .from('richieste_percorsi')
-        .select('*')
-        .eq('cliente_id', userId)
-        .order('data_richiesta', { ascending: false });
+// ---------------------------------------------------------------
+// Utilità
+// ---------------------------------------------------------------
 
-    if (error) {
-        console.error('Errore caricamento richieste:', error);
-        document.getElementById('storico-container').innerHTML =
-            '<div class="empty-state" style="text-align:center; opacity:0.5;">Impossibile caricare i dati al momento.</div>';
-        return;
-    }
-
-    renderizzaProposta(richieste, userId);
-    renderizzaStorico(richieste);
+// Evita che un testo con < o " rompa la pagina
+function esc(valore) {
+    return String(valore ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
 }
 
-function renderizzaProposta(richieste, userId) {
-    const container = document.getElementById('proposta-container');
+// "2026-12-30" (o con orario) -> data locale a mezzanotte, senza slittamenti di fuso
+function parseGiorno(valore) {
+    if (!valore) return null;
+    const p = String(valore).slice(0, 10).split('-');
+    if (p.length !== 3) return null;
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+}
+
+function formatData(valore) {
+    const d = parseGiorno(valore);
+    return d ? d.toLocaleDateString('it-IT') : '-';
+}
+
+function formatDataLunga(valore) {
+    const d = parseGiorno(valore);
+    if (!d) return '-';
+    const opzioni = { day: 'numeric', month: 'long' };
+    if (d.getFullYear() !== new Date().getFullYear()) opzioni.year = 'numeric';
+    return d.toLocaleDateString('it-IT', opzioni);
+}
+
+function giornoChiave(valore) {
+    return valore ? String(valore).slice(0, 10) : '';
+}
+
+// Stato reale del percorso: se è ancora 'attivo' ma la data è passata,
+// lo trattiamo come chiuso (completato se tutto usato, altrimenti scaduto).
+function statoEffettivo(percorso, oggi) {
+    if (percorso.stato !== 'attivo') return percorso.stato;
+
+    const fine = parseGiorno(percorso.data_scadenza);
+    if (!fine || fine >= oggi) return 'attivo';
+
+    const servizi = percorso.percorsi_servizi || [];
+    const tuttoUsato = servizi.length > 0 &&
+        servizi.every(s => s.quantita_usata >= s.quantita_totale);
+    return tuttoUsato ? 'completato' : 'scaduto';
+}
+
+function riepilogoServizi(servizi) {
+    return (servizi || [])
+        .map(s => `${s.nome_servizio}: ${s.quantita_usata}/${s.quantita_totale}`)
+        .join(' · ');
+}
+
+// ---------------------------------------------------------------
+// Caricamento e disegno della pagina
+// ---------------------------------------------------------------
+
+async function caricaTutto(userId) {
+    const [rRichieste, rPercorsi, rStorico] = await Promise.all([
+        _supabase.from('richieste_percorsi').select('*')
+            .eq('cliente_id', userId)
+            .order('data_richiesta', { ascending: false }),
+        _supabase.from('percorsi').select('*, percorsi_servizi(*)')
+            .eq('cliente_id', userId)
+            .in('stato', ['attivo', 'completato', 'scaduto'])
+            .order('data_inizio', { ascending: false }),
+        _supabase.from('storico_percorsi').select('*')
+            .eq('cliente_id', userId)
+            .order('created_at', { ascending: false })
+    ]);
+
+    if (rRichieste.error) console.error('Errore caricamento richieste:', rRichieste.error);
+    if (rPercorsi.error) console.error('Errore caricamento percorsi:', rPercorsi.error);
+    if (rStorico.error) console.error('Errore caricamento storico percorsi:', rStorico.error);
+
+    const richieste = rRichieste.error ? [] : (rRichieste.data || []);
+    const percorsi = rPercorsi.error ? [] : (rPercorsi.data || []);
+    const storico = rStorico.error ? [] : (rStorico.data || []);
+
+    const oggi = new Date();
+    oggi.setHours(0, 0, 0, 0);
+
+    const conStato = percorsi.map(p => ({ p, stato: statoEffettivo(p, oggi) }));
+    const attivo = conStato.find(x => x.stato === 'attivo');
+    const chiusi = conStato.filter(x => x.stato !== 'attivo');
+
     const proposta = richieste.find(r => r.stato === 'proposta_inviata');
+
+    renderizzaProposta(proposta, userId);
+    renderizzaPercorsoAttivo(attivo ? attivo.p : null, oggi);
+    renderizzaVuoto(richieste, !!proposta, !!attivo);
+    renderizzaCompletati(storico, chiusi);
+
+    if (rRichieste.error) {
+        document.getElementById('storico-container').innerHTML =
+            '<div class="empty-state">Impossibile caricare le richieste al momento.</div>';
+    } else {
+        renderizzaRichieste(richieste);
+    }
+}
+
+// ---------------------------------------------------------------
+// 1. Proposta da confermare
+// ---------------------------------------------------------------
+
+function renderizzaProposta(proposta, userId) {
+    const container = document.getElementById('proposta-container');
 
     if (!proposta) {
         container.innerHTML = '';
@@ -43,57 +137,35 @@ function renderizzaProposta(richieste, userId) {
 
     const servizi = proposta.dettagli_percorso?.servizi || [];
 
-    const listaServizi = servizi.map(s => `
-        <li>
-            <span class="servizio-quantita">${s.qty}×</span>
-            <span>${s.servizio}</span>
-        </li>
+    const righe = servizi.map(s => `
+        <div class="servizio-riga">
+            <span class="nome">${esc(s.servizio)}</span>
+            <span class="servizio-stato">× ${esc(s.qty)}</span>
+        </div>
     `).join('');
 
     const prezzo = proposta.prezzo_totale != null
-        ? new Intl.NumberFormat('it-IT', {
-            style: 'currency',
-            currency: 'EUR'
-        }).format(proposta.prezzo_totale)
+        ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(proposta.prezzo_totale)
         : '-';
 
     container.innerHTML = `
-        <div class="proposta-card">
+        <div class="proposta-nuova">
+            <span class="chip chip-gold">Proposta per te</span>
+            <div class="prezzo">${prezzo}</div>
+            <div class="sub">Preparata dal salone per te</div>
 
-            <span class="proposta-titolo">
-                <span class="proposta-punto"></span>
-                PROPOSTA PERSONALIZZATA
-            </span>
-
-            <h2 class="proposta-heading">
-                La tua esperienza<br>di bellezza
-            </h2>
-
-            <div class="prezzo-label">INVESTIMENTO DEL PERCORSO</div>
-            <div class="proposta-prezzo">${prezzo}</div>
-
-            <div class="card-divider"></div>
-
-            <div class="servizi-heading">IL TUO PERCORSO COMPRENDE</div>
-
-            <ul class="proposta-servizi">${listaServizi}</ul>
+            <div class="servizi-titolo">IL TUO PERCORSO COMPRENDE</div>
+            ${righe}
 
             ${proposta.note ? `
-                <div class="proposta-note">
+                <div class="nota-proposta">
                     <span>Una nota per te</span>
-                    <p>"${proposta.note}"</p>
+                    "${esc(proposta.note)}"
                 </div>
             ` : ''}
 
-            <div class="proposta-azioni">
-                <button class="btn-accetta" id="btnAccetta">
-                    Accetta proposta
-                </button>
-                <button class="btn-rifiuta" id="btnRifiuta">
-                    Rifiuta
-                </button>
-            </div>
-
+            <button type="button" class="btn-primario" id="btnAccetta">Accetta la proposta</button>
+            <button type="button" class="btn-secondario" id="btnRifiuta">Rifiuta</button>
         </div>
     `;
 
@@ -118,155 +190,45 @@ async function rispondiProposta(richiestaId, nuovoStato, userId) {
         return;
     }
 
-    await caricaRichieste(userId);
+    await caricaTutto(userId);
 }
 
-function renderizzaStorico(richieste) {
-    const container = document.getElementById('storico-container');
+// ---------------------------------------------------------------
+// 2. Percorso in corso
+// ---------------------------------------------------------------
 
-    if (!richieste || richieste.length === 0) {
-        container.innerHTML = '<div class="empty-state" style="text-align:center; opacity:0.5; font-style:italic;">Nessuna richiesta ancora inviata.</div>';
-        return;
+function giorniAllaScadenza(percorso, oggi) {
+    const fine = parseGiorno(percorso.data_scadenza);
+    if (!fine) return null;
+    return Math.round((fine - oggi) / 86400000);
+}
+
+function testoScadenza(giorni) {
+    if (giorni === null) return '';
+    if (giorni <= 0) return 'scade oggi';
+    if (giorni === 1) return 'scade domani';
+    return `scade tra ${giorni} giorni`;
+}
+
+// Puntini pieni = usati, vuoti = ancora disponibili. Per quantità alte: barretta e "3 su 8"
+function disegnaDisponibilita(usati, totali) {
+    const descrizione = `${usati} su ${totali} usati`;
+
+    if (totali > MAX_PUNTINI) {
+        const perc = totali > 0 ? Math.min(100, (usati / totali) * 100) : 0;
+        return `<span role="img" aria-label="${descrizione}" title="${descrizione}">
+                    <span class="mini-barra"><i style="width:${perc}%"></i></span>${usati}/${totali}
+                </span>`;
     }
 
-    const etichette = {
-        'in_attesa': 'In attesa di valutazione',
-        'proposta_inviata': 'Proposta ricevuta',
-        'accettato': 'Accettato',
-        'rifiutato': 'Rifiutato'
-    };
-
-    container.innerHTML = richieste.map(r => {
-        const servizi = r.dettagli_percorso?.servizi || [];
-        const nomiServizi = servizi.map(s => `${s.qty}x ${s.servizio}`).join(', ');
-        const data = r.data_richiesta ? new Date(r.data_richiesta).toLocaleDateString('it-IT') : '';
-        const stato = etichette[r.stato] || r.stato;
-
-        return `
-            <div class="storico-card stato-${r.stato}">
-                <div class="storico-data">${data}</div>
-                <span class="storico-stato">${stato}</span>
-                <div class="storico-servizi">
-                    ${nomiServizi}
-                </div>
-            </div>
-        `;
-    }).join('');
-}
-
-// Stato reale del percorso: se è ancora 'attivo' ma la data è passata,
-// lo trattiamo come chiuso (completato se tutto usato, altrimenti scaduto).
-
-function statoEffettivo(percorso, oggi) {
-    if (percorso.stato !== 'attivo') return percorso.stato;
-
-    const fine = percorso.data_scadenza ? new Date(percorso.data_scadenza) : null;
-    if (!fine || fine >= oggi) return 'attivo';
-
-    const servizi = percorso.percorsi_servizi || [];
-    const tuttoUsato = servizi.length > 0 &&
-        servizi.every(s => s.quantita_usata >= s.quantita_totale);
-    return tuttoUsato ? 'completato' : 'scaduto';
-}
-
-async function caricaPercorsoAttivo(userId) {
-    const { data: percorsi, error } = await _supabase
-        .from('percorsi')
-        .select('*, percorsi_servizi(*)')
-        .eq('cliente_id', userId)
-        .in('stato', ['attivo', 'completato', 'scaduto'])
-        .order('data_inizio', { ascending: false });
-
-    if (error) {
-        console.error('Errore caricamento percorso attivo:', error);
-        return [];
+    let puntini = '';
+    for (let i = 0; i < totali; i++) {
+        puntini += `<span class="puntino ${i < usati ? 'usato' : ''}"></span>`;
     }
-
-    const oggi = new Date();
-    oggi.setHours(0, 0, 0, 0);
-
-    const conStato = (percorsi || []).map(p => ({ p, stato: statoEffettivo(p, oggi) }));
-
-    // In alto: il percorso più recente attivo o completato
-    const inCard = conStato.find(x => x.stato === 'attivo' || x.stato === 'completato');
-    renderizzaPercorsoAttivo(inCard ? { ...inCard.p, stato: inCard.stato } : null);
-
-    // In basso: gli scaduti, che passiamo allo storico
-    return conStato.filter(x => x.stato === 'scaduto').map(x => x.p);
+    return `<span class="puntini" role="img" aria-label="${descrizione}" title="${descrizione}">${puntini}</span>`;
 }
 
-async function caricaStoricoPercorsi(userId, percorsiScaduti = []) {
-    const { data: storico, error } = await _supabase
-        .from('storico_percorsi')
-        .select('*')
-        .eq('cliente_id', userId)
-        .order('created_at', { ascending: false });
-
-    if (error) {
-        // Non usciamo: mostriamo comunque gli scaduti letti da 'percorsi'
-        console.error('Errore caricamento storico percorsi:', error);
-    }
-
-    renderizzaStoricoPercorsi(storico || [], percorsiScaduti);
-}
-
-function renderizzaStoricoPercorsi(storico, percorsiScaduti = []) {
-    const container = document.getElementById('storico-percorsi-container');
-
-    const giorno = d => (d ? String(d).slice(0, 10) : '');
-
-    // Gli scaduti letti da 'percorsi' si mostrano come righe di storico,
-    // salvo che esista già la riga vera nello storico (stessa data di inizio)
-    const iniziGiaInStorico = new Set(storico.map(s => giorno(s.data_inizio)));
-
-    const daPercorsi = percorsiScaduti
-        .filter(p => !iniziGiaInStorico.has(giorno(p.data_inizio)))
-        .map(p => ({
-            data_inizio: p.data_inizio,
-            data_fine: p.data_scadenza,
-            esito: 'scaduto',
-            riepilogo_servizi: (p.percorsi_servizi || [])
-                .map(s => `${s.nome_servizio}: ${s.quantita_usata}/${s.quantita_totale}`)
-                .join(', ')
-        }));
-
-    const righe = [...daPercorsi, ...storico];
-
-    if (righe.length === 0) {
-        container.innerHTML = '<div class="empty-state" style="text-align:center; opacity:0.5; font-style:italic; padding: 20px 0;">Nessun percorso concluso.</div>';
-        return;
-    }
-
-    const etichette = {
-        'scaduto': 'Scaduto',
-        'completato': 'Completato'
-    };
-
-    container.innerHTML = righe.map(p => {
-        const dataInizio = p.data_inizio ? new Date(p.data_inizio).toLocaleDateString('it-IT') : '-';
-        const dataFine = p.data_fine ? new Date(p.data_fine).toLocaleDateString('it-IT') : '-';
-        const esito = etichette[p.esito] || p.esito;
-        const completato = p.esito === 'completato';
-
-        return `
-            <div class="storico-card storico-percorso-card ${completato ? 'esito-completato' : 'esito-scaduto'}">
-                <div class="storico-data">
-                    ${dataInizio}
-                    <span class="storico-separatore">→</span>
-                    ${dataFine}
-                </div>
-
-                <span class="storico-stato">${esito}</span>
-
-                <div class="storico-servizi">
-                    ${p.riepilogo_servizi ?? ''}
-                </div>
-            </div>
-        `;
-    }).join('');
-}
-
-function renderizzaPercorsoAttivo(percorso) {
+function renderizzaPercorsoAttivo(percorso, oggi) {
     const container = document.getElementById('percorso-attivo-container');
 
     if (!percorso) {
@@ -275,161 +237,211 @@ function renderizzaPercorsoAttivo(percorso) {
     }
 
     const servizi = percorso.percorsi_servizi || [];
-    const tuttoPrenotato = servizi.length > 0 &&
-        servizi.every(s => s.quantita_usata >= s.quantita_totale);
 
-    // Il gestionale chiude i percorsi solo quando viene aperto:
-    // se la data è già passata ma lo stato è ancora 'attivo',
-    // la card si comporta come se fosse già chiuso.
+    const totali = servizi.reduce((t, s) => t + (Number(s.quantita_totale) || 0), 0);
+    const usati = servizi.reduce((t, s) => t + (Number(s.quantita_usata) || 0), 0);
+    const restano = Math.max(0, totali - usati);
+    const tuttoPrenotato = totali > 0 && restano === 0;
 
-    const oggi = new Date();
-    oggi.setHours(0, 0, 0, 0);
-    const fineValidita = percorso.data_scadenza ? new Date(percorso.data_scadenza) : null;
-    const scadutoPerData = percorso.stato === 'attivo' && fineValidita && fineValidita < oggi;
+    const frazione = totali > 0 ? Math.min(1, usati / totali) : 0;
+    const circonferenza = 2 * Math.PI * 34;
+    const tratto = (frazione * circonferenza).toFixed(1);
 
-    const scaduto = percorso.stato === 'scaduto' || (scadutoPerData && !tuttoPrenotato);
-    const completato = percorso.stato === 'completato' || (scadutoPerData && tuttoPrenotato);
-    const sedutePrenotate = percorso.stato === 'attivo' && !scadutoPerData && tuttoPrenotato;
+    const giorni = giorniAllaScadenza(percorso, oggi);
+    const urgente = giorni !== null && giorni <= 7;
 
-    let colore = '';
-    let titolo = 'Il Tuo Percorso Attivo';
+    const nome = percorso.nome_percorso || 'Il tuo percorso';
 
-    if (scaduto) {
-        colore = '#ff4444';
-        titolo = 'Percorso Scaduto';
-    } else if (completato) {
-        colore = '#4caf50';
-        titolo = 'Percorso Completato';
-    } else if (sedutePrenotate) {
-        colore = '#4caf50';
-        titolo = 'Tutte le sedute prenotate';
-    }
+    let frase;
+    if (tuttoPrenotato) frase = 'Hai utilizzato tutti i servizi';
+    else if (restano === 1) frase = 'Ti resta 1 servizio';
+    else frase = `Ti restano ${restano} servizi`;
 
-    const dataScadenza = percorso.data_scadenza
-        ? new Date(percorso.data_scadenza).toLocaleDateString('it-IT')
-        : '-';
-
-
-    // Il numero delle sedute corrisponde esclusivamente alle pieghe.
-    const servizioPiega = servizi.find(s =>
-        (s.nome_servizio || '').toLowerCase().includes('piega')
-    );
-
-    const totaleSedute = servizioPiega
-        ? Number(servizioPiega.quantita_totale) || 0
-        : 0;
-
-    const usateSedute = servizioPiega
-        ? Number(servizioPiega.quantita_usata) || 0
-        : 0;
-
-    const disponibiliTotali = Math.max(0, totaleSedute - usateSedute);
-
-    const percentuale = totaleSedute > 0
-        ? Math.min(100, (usateSedute / totaleSedute) * 100)
-        : 0;
-
-    const listaServizi = servizi.map(s => {
-        const disponibili = s.quantita_totale - s.quantita_usata;
-
-        const percentualeServizio = Number(s.quantita_totale) > 0
-            ? Math.min(100, (Number(s.quantita_usata) / Number(s.quantita_totale)) * 100)
-            : 0;
+    const righe = servizi.map(s => {
+        const tot = Number(s.quantita_totale) || 0;
+        const usa = Number(s.quantita_usata) || 0;
+        const disp = Math.max(0, tot - usa);
+        const sub = disp === 0 ? 'esaurito' : (disp === 1 ? '1 disponibile' : `${disp} disponibili`);
 
         return `
-            <li class="percorso-servizio">
-
-                <div class="servizio-info">
-                    <span class="servizio-nome">${s.nome_servizio}</span>
-                    <span class="percorso-disponibilita">
-                        ${disponibili} disponibili su ${s.quantita_totale}
-                    </span>
+            <div class="servizio-riga">
+                <div class="nome ${disp === 0 ? 'esaurito' : ''}">
+                    ${esc(s.nome_servizio)}
+                    <span class="servizio-sub">${sub}</span>
                 </div>
-
-                <div class="servizio-progress">
-                    <div style="width:${percentualeServizio}%"></div>
-                </div>
-
-            </li>
+                <div class="servizio-stato">${disegnaDisponibilita(usa, tot)}</div>
+            </div>
         `;
     }).join('');
 
-    const statoClasse = scaduto
-        ? 'scaduto'
-        : (completato || sedutePrenotate ? 'completato' : 'attivo');
-
-    const descrizione = scaduto
-        ? 'Il periodo di validità è terminato'
-        : (completato
-            ? 'Hai completato il tuo percorso'
-            : (sedutePrenotate
-                ? 'Hai utilizzato tutte le disponibilità'
-                : 'La tua esperienza Enjoy è in corso'));
-
     container.innerHTML = `
-        <div class="percorso-attivo-card stato-${statoClasse}">
-
-            <div class="percorso-card-header">
-
-                <div>
-                    <span class="proposta-titolo">
-                        <span class="proposta-punto"></span>
-                        IL TUO SPAZIO BENESSERE
-                    </span>
-
-                    <h2>${titolo}</h2>
-                    <p>${descrizione}</p>
-                </div>
-
-                <span class="percorso-status-indicator"></span>
-
+        <div class="hero-card">
+            <div class="hero-top">
+                <span class="chip ${tuttoPrenotato ? 'chip-gold' : 'chip-ok'}">${tuttoPrenotato ? 'Tutto prenotato' : 'In corso'}</span>
+                <span class="hero-scadenza ${urgente ? 'urgente' : ''}">${testoScadenza(giorni)}</span>
             </div>
 
-            <div class="percorso-riepilogo">
+            <div class="hero-main">
+                <svg class="hero-ring" viewBox="0 0 84 84" role="img" aria-label="${usati} servizi usati su ${totali}">
+                    <circle class="ring-bg" cx="42" cy="42" r="34" fill="none" stroke-width="5"></circle>
+                    <circle class="ring-fg" cx="42" cy="42" r="34" fill="none" stroke-width="5" stroke-linecap="round"
+                            stroke-dasharray="${tratto} ${circonferenza.toFixed(1)}" transform="rotate(-90 42 42)"></circle>
+                    <text class="ring-num" x="42" y="40" text-anchor="middle">${usati}/${totali}</text>
+                    <text class="ring-sub" x="42" y="55" text-anchor="middle">usati</text>
+                </svg>
 
-                <div class="riepilogo-box">
-                    <span>SEDUTE TOTALI</span>
-                    <strong>${totaleSedute}</strong>
+                <div class="hero-info">
+                    <div class="hero-nome">${esc(nome)}</div>
+                    <div class="hero-restano">${frase}</div>
+                    <div class="hero-fino">fino al ${formatDataLunga(percorso.data_scadenza)}</div>
                 </div>
-
-                <div class="riepilogo-box">
-                    <span>GIÀ UTILIZZATE</span>
-                    <strong>${usateSedute}</strong>
-                </div>
-
-                <div class="riepilogo-box">
-                    <span>DISPONIBILI</span>
-                    <strong>${disponibiliTotali}</strong>
-                </div>
-
             </div>
 
-            <div class="percorso-progress">
+            <div class="servizi-titolo">I TUOI SERVIZI</div>
+            ${righe}
 
-                <div class="progress-label">
-                    <span>AVANZAMENTO DEL PERCORSO</span>
-                    <strong>${Math.round(percentuale)}%</strong>
-                </div>
-
-                <div class="progress-track">
-                    <div style="width:${percentuale}%"></div>
-                </div>
-
-            </div>
-
-            <div class="percorso-servizi-heading">
-                I TUOI TRATTAMENTI
-            </div>
-
-            <ul class="percorso-servizi-list">
-                ${listaServizi}
-            </ul>
-
-            <div class="percorso-scadenza">
-                <span>VALIDITÀ DEL PERCORSO</span>
-                <strong>${dataScadenza}</strong>
-            </div>
-
+            ${tuttoPrenotato ? '' : `<a class="btn-primario" href="${PAGINA_PRENOTAZIONE}">Prenota un servizio</a>`}
         </div>
     `;
+}
+
+// ---------------------------------------------------------------
+// 3. Nessun percorso: invito a iniziare (o stato della richiesta)
+// ---------------------------------------------------------------
+
+function renderizzaVuoto(richieste, haProposta, haAttivo) {
+    const container = document.getElementById('percorso-vuoto-container');
+
+    if (haProposta || haAttivo) {
+        container.innerHTML = '';
+        return;
+    }
+
+    const inAttesa = richieste.some(r => r.stato === 'in_attesa');
+    const accettata = richieste.some(r => r.stato === 'accettato');
+
+    if (accettata) {
+        container.innerHTML = `
+            <div class="vuoto-card">
+                <span class="chip chip-gold">Richiesta accettata</span>
+                <div class="vuoto-titolo">Stiamo preparando il tuo percorso</div>
+                <div class="vuoto-testo">Lo attiviamo noi in salone: lo vedrai qui appena è pronto.</div>
+            </div>
+        `;
+        return;
+    }
+
+    if (inAttesa) {
+        container.innerHTML = `
+            <div class="vuoto-card">
+                <span class="chip chip-gold">Richiesta inviata</span>
+                <div class="vuoto-titolo">Stiamo valutando la tua richiesta</div>
+                <div class="vuoto-testo">Ti avviseremo appena la tua proposta è pronta.</div>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = `
+        <div class="vuoto-card">
+            <div class="vuoto-icona" aria-hidden="true">&#10022;</div>
+            <div class="vuoto-titolo">Inizia il tuo percorso</div>
+            <div class="vuoto-testo">Scegli un pacchetto pensato per i tuoi capelli, oppure raccontaci cosa desideri.</div>
+            <a class="btn-primario" href="${PAGINA_PACCHETTI}">Scopri i pacchetti</a>
+            <a class="btn-secondario" href="${PAGINA_RICHIESTA}">Richiedi un percorso</a>
+        </div>
+    `;
+}
+
+// ---------------------------------------------------------------
+// 4. Scheda "Completati" (percorsi conclusi: completati e scaduti)
+// ---------------------------------------------------------------
+
+function renderizzaCompletati(storico, chiusi) {
+    const container = document.getElementById('storico-percorsi-container');
+
+    // Percorsi chiusi letti da 'percorsi', per nome e riepilogo
+    const percorsoPerGiorno = new Map();
+    chiusi.forEach(x => percorsoPerGiorno.set(giornoChiave(x.p.data_inizio), x));
+
+    const giorniInStorico = new Set(storico.map(s => giornoChiave(s.data_inizio)));
+
+    // Righe vere dello storico (hanno il riepilogo e la data di chiusura)
+    const righe = storico.map(s => {
+        const collegato = percorsoPerGiorno.get(giornoChiave(s.data_inizio));
+        return {
+            nome: collegato?.p.nome_percorso || s.nome_percorso || 'Percorso',
+            esito: s.esito,
+            fine: s.data_fine,
+            riepilogo: s.riepilogo_servizi || ''
+        };
+    });
+
+    // Percorsi chiusi che non hanno (ancora) la riga di storico
+    chiusi
+        .filter(x => !giorniInStorico.has(giornoChiave(x.p.data_inizio)))
+        .forEach(x => righe.push({
+            nome: x.p.nome_percorso || 'Percorso',
+            esito: x.stato,
+            fine: x.p.data_scadenza,
+            riepilogo: riepilogoServizi(x.p.percorsi_servizi)
+        }));
+
+    if (righe.length === 0) {
+        container.innerHTML = '<div class="empty-state">Nessun percorso concluso.</div>';
+        return;
+    }
+
+    righe.sort((a, b) => String(giornoChiave(b.fine)).localeCompare(String(giornoChiave(a.fine))));
+
+    container.innerHTML = righe.map(r => {
+        const completato = r.esito === 'completato';
+        return `
+            <div class="done-card ${completato ? '' : 'scaduto'}">
+                <div class="done-top">
+                    <span class="done-nome">${esc(r.nome)}</span>
+                    <span class="chip ${completato ? 'chip-ok' : 'chip-muted'}">${completato ? 'Completato' : 'Scaduto'}</span>
+                </div>
+                <div class="done-dettaglio">${esc(r.riepilogo)}${r.riepilogo ? ' · ' : ''}chiuso il ${formatData(r.fine)}</div>
+            </div>
+        `;
+    }).join('');
+}
+
+// ---------------------------------------------------------------
+// 5. Scheda "Le mie richieste"
+// ---------------------------------------------------------------
+
+function renderizzaRichieste(richieste) {
+    const container = document.getElementById('storico-container');
+
+    if (!richieste || richieste.length === 0) {
+        container.innerHTML = '<div class="empty-state">Nessuna richiesta ancora inviata.</div>';
+        return;
+    }
+
+    const etichette = {
+        'in_attesa': { testo: 'In valutazione', classe: 'chip-muted' },
+        'proposta_inviata': { testo: 'Proposta ricevuta', classe: 'chip-gold' },
+        'accettato': { testo: 'Accettata', classe: 'chip-ok' },
+        'rifiutato': { testo: 'Rifiutata', classe: 'chip-muted' }
+    };
+
+    container.innerHTML = richieste.map(r => {
+        const servizi = r.dettagli_percorso?.servizi || [];
+        const nomiServizi = servizi.map(s => `${s.qty}× ${s.servizio}`).join(', ');
+        const data = r.data_richiesta ? new Date(r.data_richiesta).toLocaleDateString('it-IT') : '';
+        const nome = r.dettagli_percorso?.nome_percorso || (data ? `Richiesta del ${data}` : 'Richiesta');
+        const et = etichette[r.stato] || { testo: r.stato, classe: 'chip-muted' };
+
+        return `
+            <div class="done-card ${r.stato === 'rifiutato' ? 'scaduto' : ''}">
+                <div class="done-top">
+                    <span class="done-nome">${esc(nome)}</span>
+                    <span class="chip ${et.classe}">${esc(et.testo)}</span>
+                </div>
+                <div class="done-dettaglio">${esc(nomiServizi)}${nomiServizi && data ? ' · ' : ''}${data}</div>
+            </div>
+        `;
+    }).join('');
 }

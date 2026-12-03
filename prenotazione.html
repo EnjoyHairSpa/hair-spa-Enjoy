@@ -9,156 +9,248 @@
     <link rel="stylesheet" href="slot-popup.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        /* Accordion & Selection Style */
-        .accordion-item { border: none !important; background: rgba(255,255,255,0.02); border-radius: 10px; margin-bottom: 12px !important; overflow: hidden; }
-        .cat-title { padding: 18px !important; transition: background 0.3s; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
-        .cat-title:hover { background: rgba(212, 175, 55, 0.05); }
-        
-        .radio-item {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 12px 15px; border-bottom: 1px solid rgba(255,255,255,0.03);
-            cursor: pointer; transition: 0.3s;
+        /* ================= PASSI ================= */
+        .passo-nascosto { display: none !important; }
+
+        .stepper { display: flex; justify-content: center; gap: 8px; margin: 0 0 22px; }
+        .stepper span {
+            font-size: 0.65rem; letter-spacing: 1px; text-transform: uppercase;
+            padding: 5px 12px; border-radius: 20px; border: 1px solid #333; color: #666;
+            transition: all 0.3s;
         }
-        .radio-item:hover { background: rgba(212, 175, 55, 0.03); }
-        
-        /* Custom Radio Style */
-        .radio-item input[type="radio"] {
-            appearance: none; width: 22px; height: 22px;
-            border: 1px solid var(--gold); border-radius: 50%;
-            outline: none; cursor: pointer; position: relative;
+        .stepper span.attivo { background: var(--gold); border-color: var(--gold); color: #0d0d0d; }
+        .stepper span.fatto { border-color: var(--gold); color: var(--gold); }
+
+        .titolo-passo { color: #eee; font-weight: 300; font-size: 1.15rem; letter-spacing: 1px; margin: 6px 0 14px; }
+        .etichetta-sezione { font-size: 0.65rem; letter-spacing: 2px; color: #777; text-transform: uppercase; margin: 22px 0 10px; }
+
+        /* ================= RIQUADRI ORO ================= */
+        .box-oro {
+            border: 1px solid rgba(212, 175, 55, 0.25); background: rgba(212, 175, 55, 0.04);
+            border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; font-size: 0.85rem; line-height: 1.5;
         }
-        .radio-item input[type="radio"]:checked { background: var(--gold); border-color: var(--gold); }
-        .radio-item input[type="radio"]:checked::after {
-            content: '✓'; color: black; font-size: 14px; position: absolute;
-            top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: bold;
+        .box-oro .titolo-box { color: var(--gold); font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+        .box-oro .riga { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+        .box-oro .muto { color: #888; }
+        .stella { color: var(--gold); margin-right: 4px; }
+
+        /* Consulenza */
+        .consulenza-riga { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+        .consulenza-riga label { color: #eee; cursor: pointer; }
+        .check-oro {
+            appearance: none; width: 24px; height: 24px; flex: none; border: 1px solid var(--gold);
+            border-radius: 50%; cursor: pointer; position: relative; margin: 0;
+        }
+        .check-oro:checked { background: var(--gold); }
+        .check-oro:checked::after {
+            content: '✓'; color: #0d0d0d; font-size: 14px; font-weight: bold;
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
         }
 
-        .consulenza-box { 
-            background: linear-gradient(145deg, #1a1a1a, #0d0d0d);
-            border: 1px solid var(--gold); padding: 20px; border-radius: 15px;
-            margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;
+        /* ================= PASSO 1: CATEGORIE E SERVIZI ================= */
+        .griglia-categorie { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+        .btn-categoria {
+            background: rgba(255,255,255,0.02); border: 1px solid #333; color: #ccc; border-radius: 12px;
+            padding: 13px 8px; font-size: 0.8rem; cursor: pointer; font-family: inherit; transition: all 0.25s;
+            position: relative;
         }
-        .arrow { transition: transform 0.3s; color: var(--gold); }
+        .btn-categoria.aperta { border-color: var(--gold); color: var(--gold); }
+        .btn-categoria.con-scelta::after {
+            content: '✓'; position: absolute; top: 5px; right: 8px; font-size: 0.7rem; color: var(--gold);
+        }
 
-        /* NUOVO STILE NOTE LUXURY */
+        .lista-servizi { border-radius: 12px; background: rgba(255,255,255,0.02); overflow: hidden; margin-bottom: 10px; }
+        .riga-servizio {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            padding: 14px 15px; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer; color: #ddd;
+            font-size: 0.9rem; transition: background 0.25s;
+        }
+        .riga-servizio:last-child { border-bottom: none; }
+        .riga-servizio:hover { background: rgba(212, 175, 55, 0.04); }
+        .riga-servizio .descr { display: block; color: #777; font-size: 0.75rem; margin-top: 2px; }
+
+        .pallino {
+            width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1px solid var(--gold);
+            display: flex; align-items: center; justify-content: center; font-size: 13px; color: #0d0d0d;
+        }
+        .selezionato .pallino { background: var(--gold); }
+        .selezionato .pallino::after { content: '✓'; font-weight: bold; }
+        .bloccato { cursor: default; }
+
+        .scelti-passo1 { font-size: 0.8rem; color: #aaa; font-style: italic; text-align: center; margin: 12px 0 4px; min-height: 1em; }
+
+        /* ================= PASSO 2: CARTE ================= */
+        .carta {
+            border: 1px solid #2f2f2f; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px;
+            background: rgba(255,255,255,0.015);
+        }
+        .carta-titolo { color: var(--gold); font-size: 0.95rem; margin: 0; }
+        .carta-frase { color: #888; font-size: 0.78rem; font-style: italic; margin: 3px 0 8px; }
+
+        .opzione {
+            display: flex; gap: 12px; align-items: flex-start; padding: 10px 0;
+            border-top: 1px solid rgba(255,255,255,0.05); cursor: pointer; color: #ddd; font-size: 0.88rem;
+        }
+        .opzione:first-of-type { border-top: none; }
+        .opzione .testo { flex: 1; }
+        .opzione .descr { display: block; color: #777; font-size: 0.75rem; margin-top: 2px; }
+        .opzione .pallino { margin-top: 1px; }
+
+        .etichetta {
+            display: inline-block; font-size: 0.65rem; letter-spacing: 0.5px; border-radius: 10px;
+            padding: 2px 8px; margin: 4px 4px 0 0; white-space: nowrap;
+        }
+        .etichetta-oro { background: rgba(212, 175, 55, 0.14); color: var(--gold); }
+        .etichetta-grigia { background: #1d1d1d; color: #999; }
+
+        .riga-fissa { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: #ddd; font-size: 0.9rem; }
+
+        .nota-oro {
+            font-size: 0.78rem; color: #cbb26a; background: rgba(212, 175, 55, 0.07);
+            border-radius: 10px; padding: 9px 12px; margin-top: 8px; line-height: 1.5;
+        }
+
+        /* Plus */
+        .carta-plus {
+            display: flex; gap: 12px; align-items: center; border: 1px dashed rgba(212, 175, 55, 0.35);
+            border-radius: 14px; padding: 11px 14px; margin-bottom: 10px;
+        }
+        .carta-plus .testo { flex: 1; font-size: 0.85rem; }
+        .carta-plus .testo strong { color: var(--gold); font-weight: 400; }
+        .carta-plus .descr { display: block; color: #888; font-size: 0.75rem; margin-top: 2px; }
+        .btn-plus {
+            background: transparent; border: 1px solid var(--gold); color: var(--gold); border-radius: 10px;
+            padding: 6px 12px; font-size: 0.72rem; cursor: pointer; font-family: inherit; white-space: nowrap;
+        }
+        .btn-plus.aggiunto { background: var(--gold); color: #0d0d0d; }
+
+        .nota-trasparenza { color: #8a8a8a; font-size: 0.75rem; font-style: italic; text-align: center; line-height: 1.6; margin: 20px 6px 4px; }
+
+        /* ================= NAVIGAZIONE TRA PASSI ================= */
+        .barra-passi { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 22px; }
+        .barra-passi.sola { grid-template-columns: 1fr; }
+        .btn-secondario {
+            background: transparent; border: 1px solid #444; color: #aaa; border-radius: 10px; padding: 16px;
+            font-family: inherit; letter-spacing: 2px; font-size: 0.75rem; text-transform: uppercase; cursor: pointer;
+        }
+        .avviso-passo { color: #e0a96d; font-size: 0.8rem; text-align: center; margin-top: 10px; min-height: 1em; }
+
+        /* ================= PASSO 3 ================= */
+        .riepilogo { font-size: 0.85rem; color: #ddd; }
+        .riepilogo .riga { border-bottom: 1px solid rgba(255,255,255,0.04); padding: 7px 0; }
+        .riepilogo .riga:last-child { border-bottom: none; }
+
         .textarea-luxury {
-            width: 100%;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid #333;
-            border-radius: 12px;
-            color: #eee;
-            padding: 15px;
-            font-family: inherit;
-            font-size: 0.95rem;
-            resize: none;
-            transition: all 0.4s ease;
-            margin-top: 8px;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
-            box-sizing: border-box;
+            width: 100%; background: rgba(255, 255, 255, 0.03); border: 1px solid #333; border-radius: 12px;
+            color: #eee; padding: 15px; font-family: inherit; font-size: 0.95rem; resize: none;
+            transition: all 0.4s ease; margin-top: 8px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); box-sizing: border-box;
         }
-        .textarea-luxury:focus {
-            outline: none;
-            border-color: var(--gold);
-            background: rgba(212, 175, 55, 0.05);
-            box-shadow: 0 0 15px rgba(212, 175, 55, 0.1);
-        }
-        .textarea-luxury::placeholder {
-            color: #555;
-            font-style: italic;
-        }
+        .textarea-luxury:focus { outline: none; border-color: var(--gold); background: rgba(212, 175, 55, 0.05); box-shadow: 0 0 15px rgba(212, 175, 55, 0.1); }
+        .textarea-luxury::placeholder { color: #555; font-style: italic; }
 
-        .input-luxury {
-            background: #111;
-            border: 1px solid #333;
-            color: white;
-            padding: 12px;
-            border-radius: 8px;
-            width: 100%;
-            margin-top: 5px;
-            box-sizing: border-box;
-        }
+        .input-luxury { background: #111; border: 1px solid #333; color: white; padding: 12px; border-radius: 8px; width: 100%; margin-top: 5px; box-sizing: border-box; }
         .input-luxury:focus { border-color: var(--gold); outline: none; }
-        
-        .section-luxury-label {
-            color: var(--gold); 
-            font-size: 0.85rem; 
-            text-align: center; 
-            line-height: 1.6; 
-            font-style: italic; 
-            padding: 0 10px;
-            margin-bottom: 20px;
+
+        /* ================= POPUP CONSULENZA ================= */
+        .popup-sfondo {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex;
+            align-items: center; justify-content: center; z-index: 900; padding: 20px;
         }
-
-        /* ---------------------------------------------------- */
-        /* NUOVI STILI PER IL TESTO LAMPEGGIANTE (BLINKING)   */
-        /* ---------------------------------------------------- */
-        
-        /* Definizione dell'animazione: passa da opacità 1 (visibile) a 0 (invisibile) */
-        @keyframes blink-animation {
-            0% { opacity: 1.0; }
-            50% { opacity: 0.0; }
-            100% { opacity: 1.0; }
+        .popup-box {
+            background: #111; border: 1px solid var(--gold); border-radius: 16px; padding: 22px 20px;
+            max-width: 380px; width: 100%; text-align: center; color: #ddd; font-size: 0.9rem; line-height: 1.6;
         }
-
-        /* Classe CSS da applicare al testo: 
-           - esegue 'blink-animation'
-           - dura 1 secondo per ciclo
-           - usa una curva di velocità lineare
-           - si ripete all'infinito */
-@keyframes blink-animation {
-    0% { opacity: 1.0; }
-    50% { opacity: 0.2; } /* Se vuoi che sfumi senza sparire del tutto, usa 0.2 al posto di 0 */
-    100% { opacity: 1.0; }
-}
-
-.blinking-text {
-    animation: blink-animation 1.2s ease-in-out infinite;
-    display: block; /* Forza il testo ad andare a capo come blocco unico */
-    margin: 10px 0; /* Aggiunge uno spazio sopra e sotto per staccarlo bene dal resto */
-    font-weight: bold; /* Opzionale: rende il testo in grassetto per maggiore risalto */
-}    </style>
+        .popup-box .popup-titolo { color: var(--gold); letter-spacing: 2px; font-size: 0.75rem; text-transform: uppercase; margin-bottom: 10px; }
+        .popup-box .popup-pulsanti { display: grid; gap: 10px; margin-top: 18px; }
+    </style>
 </head>
 <body class="dark-page">
-    
+
 <div class="form-container">
-        <nav class="top-nav" style="position: relative; padding: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <a href="area-riservata.html" class="btn-back">Indietro</a>
-            <div id="welcome-user-top" style="font-size: 0.7rem; color: var(--gold); text-transform: uppercase; letter-spacing: 1px;"></div>
-        </nav>
-        
-        <h1 class="page-title" style="margin-top: 10px; margin-bottom: 10px; font-weight: 200; letter-spacing: 6px;">PRENOTAZIONE</h1>
-        
-        <p id="welcome-user" style="text-align: center; color: var(--gold); font-style: italic; margin-bottom: 25px; font-size: 0.9rem;"></p>
+    <nav class="top-nav" style="position: relative; padding: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <a href="area-riservata.html" class="btn-back">Indietro</a>
+        <div id="welcome-user-top" style="font-size: 0.7rem; color: var(--gold); text-transform: uppercase; letter-spacing: 1px;"></div>
+    </nav>
 
+    <h1 class="page-title" style="margin-top: 10px; margin-bottom: 10px; font-weight: 200; letter-spacing: 6px;">PRENOTAZIONE</h1>
+    <p id="welcome-user" style="text-align: center; color: var(--gold); font-style: italic; margin-bottom: 18px; font-size: 0.9rem;"></p>
 
+    <div class="stepper" id="stepper">
+        <span data-passo="1" class="attivo">1 Servizio</span>
+        <span data-passo="2">2 Rituale</span>
+        <span data-passo="3">3 Quando</span>
+    </div>
 
-        <form id="prenotazioneForm">
-            
-<p class="section-luxury-label">
-    Consigliamo di prenotare la consulenza per la prima visita in salone per decidere insieme i servizi più adatti alle tue esigenze.
-    
-    <span class="blinking-text">
-        SELEZIONA TUTTI I SERVIZI CHE EFFETTUERAI DURANTE LA VISITA.
-    </span>
-    
-    Es: (piega, taglio, rituale, ecc.)
-</p>            <div class="consulenza-box" style="display: none !important;">
-                <div>
-                    <strong style="color: var(--gold); display: block; font-size: 0.9rem; letter-spacing: 1px;">Consulenza Sensoriale</strong>
-                    <small style="color: #777;">Analisi cute e capelli (Consigliata)</small>
+    <form id="prenotazioneForm" novalidate>
+
+        <!-- ===================== PASSO 1: CHE SERVIZIO VUOI FARE ===================== -->
+        <section id="passo1">
+
+            <!-- Consulenza: invito per tutte, già selezionata per chi non ha mai prenotato (gestito dal JS) -->
+            <div class="box-oro" id="boxConsulenza">
+                <div class="titolo-box" id="consulenzaTitolo">✦ Il primo passo</div>
+                <div class="muto" id="consulenzaTesto">
+                    Con la consulenza analizziamo insieme cute e capelli e scegliamo i servizi davvero adatti a te.
                 </div>
-                <input type="checkbox" id="consulenza" name="consulenza" style="width: 22px; height: 22px; accent-color: var(--gold); cursor: pointer;">
+            <div id="consulenzaOpzioni" style="margin-top: 8px;"></div>
+            </div>                
+            <!-- Solo per chi ha un percorso attivo (riempito dal JS) -->
+            <div class="box-oro passo-nascosto" id="bloccoPercorso">
+                <div class="titolo-box">Nel tuo percorso</div>
+                <div id="bloccoPercorsoRighe"></div>
             </div>
 
-            <p class="section-label" style="font-size: 0.7rem; letter-spacing: 2px; text-align: center; margin-bottom: 15px;">CREA IL TUO RITUALE BELLEZZA</p>
-            
-            <div id="servizi-dinamici">
-                <p style="color: var(--gold); opacity: 0.6; text-align: center; font-size: 0.85rem; font-style: italic; padding: 20px;">
+            <h2 class="titolo-passo">Che servizio desideri fare?</h2>
+
+            <div class="griglia-categorie" id="griglia-categorie">
+                <p style="grid-column: 1 / -1; color: var(--gold); opacity: 0.6; text-align: center; font-size: 0.85rem; font-style: italic; padding: 16px;">
                     Componendo il tuo rituale di bellezza...
                 </p>
             </div>
 
-            <p class="section-label" style="margin-top: 35px; font-size: 0.7rem; letter-spacing: 2px; text-align: center;">DATA E ORA</p>
+            <div class="lista-servizi" id="lista-servizi"></div>
+
+            <p class="scelti-passo1" id="sceltiPasso1"></p>
+
+            <div class="barra-passi sola">
+                <button type="button" class="main-btn" id="btnAvanti1" style="width: 100%; padding: 16px; letter-spacing: 3px; text-transform: uppercase;">Avanti</button>
+            </div>
+            <p class="avviso-passo" id="avvisoPasso1"></p>
+        </section>
+
+        <!-- ===================== PASSO 2: COMPLETA IL TUO RITUALE ===================== -->
+        <section id="passo2" class="passo-nascosto">
+            <h2 class="titolo-passo">Completa il tuo rituale</h2>
+
+            <div id="carteRituale"></div>
+
+            <div id="zonaPlus" class="passo-nascosto">
+                <p class="etichetta-sezione">Un tocco in più</p>
+                <div id="cartePlus"></div>
+            </div>
+
+            <p class="nota-trasparenza">
+                ✦ Per la massima trasparenza, prezzi, caratteristiche dei servizi e tutte le informazioni utili
+                ti verranno comunicati in consulenza, in base ai tuoi capelli e ai tuoi desideri.
+            </p>
+
+            <div class="barra-passi">
+                <button type="button" class="btn-secondario" id="btnIndietro2">Indietro</button>
+                <button type="button" class="main-btn" id="btnAvanti2" style="width: 100%; padding: 16px; letter-spacing: 3px; text-transform: uppercase;">Scegli quando</button>
+            </div>
+            <p class="avviso-passo" id="avvisoPasso2"></p>
+        </section>
+
+        <!-- ===================== PASSO 3: QUANDO TI ASPETTIAMO ===================== -->
+        <section id="passo3" class="passo-nascosto">
+            <h2 class="titolo-passo">Quando ti aspettiamo?</h2>
+
+            <div class="box-oro">
+                <div class="titolo-box">Il tuo rituale</div>
+                <div class="riepilogo" id="riepilogo"></div>
+            </div>
+
+            <p class="section-label" style="margin-top: 25px; font-size: 0.7rem; letter-spacing: 2px; text-align: center;">DATA E ORA</p>
             <div class="input-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
                 <div>
                     <label style="color: #666; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1px;">Giorno</label>
@@ -172,18 +264,35 @@
 
             <div class="note-container" style="margin-top: 30px;">
                 <label style="color: #666; font-size: 0.7rem; text-transform: uppercase; margin-left: 5px; letter-spacing: 1px;">Note e Desideri Particolari</label>
-                <textarea id="note" name="note" class="textarea-luxury" 
+                <textarea id="note" name="note" class="textarea-luxury"
                           placeholder="Raccontaci come possiamo rendere la tua esperienza indimenticabile..." rows="4"></textarea>
             </div>
-            
-            <div style="width: 100%; margin-top: 30px;">
-    <button type="submit" id="btnPrenota" class="main-btn" style="width: 100%; padding: 18px; letter-spacing: 3px; font-weight: bold; text-transform: uppercase;">
-        CONFERMA PRENOTAZIONE
-    </button>
+
+            <div class="barra-passi">
+                <button type="button" class="btn-secondario" id="btnIndietro3">Indietro</button>
+                <button type="submit" id="btnPrenota" class="main-btn" style="width: 100%; padding: 18px; letter-spacing: 3px; font-weight: bold; text-transform: uppercase;">
+                    CONFERMA PRENOTAZIONE
+                </button>
+            </div>
+            <p id="bookingMessage" class="auth-message" style="text-align: center; margin-top: 20px; font-size: 0.8rem; letter-spacing: 1px; color: var(--gold);"></p>
+        </section>
+    </form>
 </div>
-<p id="bookingMessage" class="auth-message" style="text-align: center; margin-top: 20px; font-size: 0.8rem; letter-spacing: 1px; color: var(--gold);"></p>
-        </form>
+
+<!-- ===================== POPUP: TOGLIERE LA CONSULENZA ===================== -->
+<div class="popup-sfondo passo-nascosto" id="popupConsulenza">
+    <div class="popup-box">
+        <div class="popup-titolo">✦ La consulenza</div>
+        <p style="margin: 0;">
+            La consulenza è il primo passo per un risultato su misura per te: analizziamo insieme cute e capelli
+            e scegliamo i servizi davvero adatti. Vuoi davvero proseguire senza?
+        </p>
+        <div class="popup-pulsanti">
+            <button type="button" class="main-btn" id="btnTengoConsulenza" style="width: 100%; padding: 14px; letter-spacing: 2px;">Tengo la consulenza</button>
+            <button type="button" class="btn-secondario" id="btnSenzaConsulenza">Prosegui senza</button>
+        </div>
     </div>
+</div>
 
 <!-- ===================== POPUP SLOT PREMI ===================== -->
 <div class="slot-overlay nascosto" id="slotOverlay">
@@ -216,3 +325,5 @@
 <script src="slot-integrazione.js"></script>
 <script src="prenotazione.js"></script>
 <script src="bottom-nav.js"></script>
+</body>
+</html>

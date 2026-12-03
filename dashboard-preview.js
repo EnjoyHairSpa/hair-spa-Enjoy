@@ -226,21 +226,66 @@ const pacchetti = (data || []).filter(p => {
 
   caricaPreselezioni();
 
-  // ---------- Stato utente (riuso logica già testata in index.html) ----------
+  // ---------- Pulsante in alto: "Accedi" oppure "Ciao, Nome" ----------
+  // Non loggata: apre la finestra di login (authModal di index).
+  // Loggata: saluta con il nome della registrazione e apre la pagina account.
+  // Cerca il nome prima nei dati di registrazione, poi nella tabella profiles.
+  function soloPrimoNome(testo) {
+    const nome = String(testo || '').trim().split(' ')[0];
+    if (!nome) return '';
+    return nome.charAt(0).toUpperCase() + nome.slice(1).toLowerCase();
+  }
+
+  async function nomeDaUtente(user) {
+    const meta = user.user_metadata || {};
+    let nome = soloPrimoNome(meta.nome || meta.first_name || meta.name || meta.full_name);
+    if (nome) return nome;
+
+    try {
+      const { data, error } = await _supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (error) { console.error('Errore lettura nome da profiles:', error); return ''; }
+      if (data) {
+        nome = soloPrimoNome(data.nome || data.first_name || data.name || data.full_name || data.nome_completo);
+      }
+    } catch (e) {
+      console.error('Errore lettura nome:', e);
+    }
+    return nome;
+  }
   (async () => {
-    const { data: { user } } = await _supabase.auth.getUser();
-    const btnArea = document.getElementById('openAuth');
+    const btnAuth = document.getElementById('dashAuthBtn');
+    let user = null;
+    try {
+      const res = await _supabase.auth.getUser();
+      user = res.data ? res.data.user : null;
+    } catch (e) { user = null; }
 
-    if (user && btnArea) {
-      btnArea.innerText = 'Il mio profilo';
-      btnArea.onclick = function (e) {
-        e.preventDefault();
-        window.location.href = 'area-riservata.html';
-      };
+    if (btnAuth) {
+      if (user) {
+        const nome = await nomeDaUtente(user);
+          btnAuth.textContent = nome ? 'Ciao, ' + nome : 'Il mio account';
+        btnAuth.onclick = (e) => {
+          e.preventDefault();
+          window.location.href = 'mio-account.html';
+        };
+      } else {
+        btnAuth.textContent = 'Accedi';
+        btnAuth.onclick = (e) => {
+          e.preventDefault();
+          const modal = document.getElementById('authModal');
+          if (modal) modal.style.setProperty('display', 'flex', 'important');
+        };
+      }
+      btnAuth.style.visibility = 'visible';
+    }
 
+    if (user) {
       const ultimo = await provaCaricaUltimoAppuntamento(user);
       if (ultimo) mostraSezioneRiprenota(ultimo);
     }
   })();
-
 });

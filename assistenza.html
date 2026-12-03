@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Assistenza - Enjoy Bio Hair Spa</title>
+    <link rel="icon" type="image/png" href="logo chiaro.png">
+    <link rel="stylesheet" href="dark-luxury.css">
+    <link rel="stylesheet" href="dashboard-preview.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { background: var(--dash-bg); }
+        .pg-top {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px; border-bottom: 1px solid var(--dash-border);
+            background: var(--dash-bg);
+        }
+        .pg-back {
+            color: var(--dash-gold); display: flex; align-items: center;
+            width: 44px; height: 44px; text-decoration: none;
+        }
+        .pg-logo { height: 34px; }
+        .pg-main {
+            max-width: 480px; margin: 0 auto; padding: 22px 16px 110px;
+            color: var(--dash-text);
+        }
+        .pg-title {
+            font-size: 1.2rem; font-weight: 300; letter-spacing: 4px;
+            text-transform: uppercase; text-align: center; margin: 4px 0 20px;
+        }
+        .pg-card {
+            background: var(--dash-bg-card); border: 1px solid var(--dash-border);
+            border-radius: 14px; padding: 16px; margin-bottom: 14px;
+        }
+        .pg-label {
+            font-size: 0.7rem; letter-spacing: 1.5px; color: var(--dash-gold);
+            margin: 0 0 8px; text-transform: uppercase;
+        }
+        .pg-text { font-size: 0.9rem; margin: 0; line-height: 1.55; }
+        .pg-dim { color: var(--dash-text-dim); }
+        .pg-gold { color: var(--dash-gold); }
+        .pg-btns { display: flex; gap: 10px; margin-top: 14px; }
+        .pg-btn {
+            flex: 1; text-align: center; text-decoration: none;
+            border: 1px solid var(--dash-gold); color: var(--dash-gold);
+            border-radius: 22px; padding: 11px 8px; font-size: 0.72rem;
+            letter-spacing: 1px; text-transform: uppercase;
+        }
+        .pg-btn-primary { background: var(--dash-gold); color: #141210; font-weight: 600; }
+
+        /* Domande frequenti */
+        .faq { padding: 4px 16px; }
+        .faq details { border-top: 1px solid var(--dash-border); }
+        .faq details:first-child { border-top: none; }
+        .faq summary {
+            list-style: none; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            padding: 15px 0; font-size: 0.9rem; color: var(--dash-text);
+        }
+        .faq summary::-webkit-details-marker { display: none; }
+        .faq summary::after {
+            content: ""; flex-shrink: 0; width: 8px; height: 8px;
+            border-right: 1.5px solid var(--dash-gold); border-bottom: 1.5px solid var(--dash-gold);
+            transform: rotate(45deg); margin-top: -4px; transition: transform 0.2s ease;
+        }
+        .faq details[open] summary { color: var(--dash-gold); }
+        .faq details[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+        .faq .risposta {
+            padding: 0 0 16px; font-size: 0.85rem; line-height: 1.6;
+            color: var(--dash-text-dim);
+        }
+        .faq .risposta p { margin: 0 0 8px; }
+        .faq .risposta ol { margin: 0 0 8px; padding-left: 20px; }
+        .faq .risposta li { margin-bottom: 4px; }
+        .faq .risposta b { color: var(--dash-text); font-weight: 500; }
+        .faq .risposta a { color: var(--dash-gold); }
+        .faq .risposta a.pg-btn-primary { color: #141210; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+<header class="pg-top">
+    <a href="index.html" class="pg-back" aria-label="Torna alla home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </a>
+    <img src="logo oro2_063930.png" alt="Enjoy Bio Hair Spa" class="pg-logo">
+    <span style="width:44px;"></span>
+</header>
+
+<main class="pg-main">
+    <h1 class="pg-title">Assistenza</h1>
+
+    <!-- ========== DOMANDE FREQUENTI ========== -->
+    <section class="pg-card faq">
+
+        <details>
+            <summary>Come prenoto un appuntamento?</summary>
+            <div class="risposta">
+                <ol>
+                    <li>Dalla home tocca <b>Prenota</b>.</li>
+                    <li>Scegli i servizi che desideri.</li>
+                    <li>Completa il tuo rituale con i nostri consigli.</li>
+                    <li>Scegli il giorno e l'orario.</li>
+                </ol>
+                <p>La richiesta arriva in salone e ti confermiamo l'appuntamento con una notifica (se le hai attivate), via email e su WhatsApp.</p>
+                <p><a href="prenotazione.html">Prenota adesso</a></p>
+            </div>
+        </details>
+        <details>
+            <summary>Come sposto o annullo un appuntamento?</summary>
+            <div class="risposta">
+                <p>Per spostare o annullare un appuntamento <b>chiamaci al <span style="white-space:nowrap;">095&nbsp;216&nbsp;5888</span></b>: troviamo insieme la soluzione migliore.</p>                <div class="pg-btns">
+                    <a class="pg-btn pg-btn-primary" href="tel:+390952165888">Chiama</a>
+                </div>
+            </div>
+        </details>
+
+        <details>
+            <summary>Come installo l'app?</summary>
+            <div class="risposta">
+                <p><b>Su iPhone</b> (con Safari):</p>
+                <ol>
+                    <li>Tocca <b>Condividi</b> (il quadrato con la freccia in su).</li>
+                    <li>Scegli <b>Aggiungi alla schermata Home</b>.</li>
+                    <li>Apri Enjoy dall'icona che trovi sul telefono.</li>
+                </ol>
+                <p><b>Su Android</b> (con Chrome):</p>
+                <ol>
+                    <li>Tocca i <b>tre puntini</b> in alto a destra.</li>
+                    <li>Scegli <b>Installa app</b> oppure <b>Aggiungi a schermata Home</b>.</li>
+                </ol>
+                <p>Puoi anche usare il pulsante <b>Installa</b> che trovi in cima alla home.</p>
+            </div>
+        </details>
+
+        <details>
+            <summary>Come attivo le notifiche?</summary>
+            <div class="risposta">
+                <p>Con le notifiche ricevi i promemoria dei tuoi appuntamenti e le novità dal salone.</p>
+                <ol>
+                    <li>Apri l'app Enjoy <b>dall'icona</b> sul telefono.</li>
+                    <li>In cima alla home tocca <b>Attiva</b> nel riquadro "Completa la tua app".</li>
+                    <li>Quando il telefono lo chiede, tocca <b>Consenti</b>.</li>
+                </ol>
+                <p>Su iPhone le notifiche funzionano solo con l'app installata sulla schermata Home.</p>
+                <p>Se le avevi bloccate: <b>iPhone</b> → Impostazioni → Notifiche → Enjoy. <b>Android</b> → Impostazioni → App → Enjoy (o Chrome) → Notifiche.</p>
+            </div>
+        </details>
+
+        <details>
+            <summary>Non ricevo le email di conferma</summary>
+            <div class="risposta">
+                <p>Controlla nella cartella <b>Spam</b> o <b>Promozioni</b>.</p>
+                <p>Le conferme arrivano da <b>prenotazioni.enjoyparrucchieri@gmail.com</b>: aggiungilo ai tuoi contatti così non le perderai più.</p>
+            </div>
+        </details>
+
+        <details>
+            <summary>Ho dimenticato la password</summary>
+            <div class="risposta">
+                <ol>
+                    <li>Nella home tocca <b>Accedi</b>.</li>
+                    <li>Scrivi la tua email.</li>
+                    <li>Tocca <b>Password dimenticata?</b></li>
+                </ol>
+                <p>Ti arriva un'email con il link per sceglierne una nuova.</p>
+            </div>
+        </details>
+
+    </section>
+
+    <!-- ========== CONTATTI ========== -->
+    <section class="pg-card">
+        <p class="pg-label">Contattaci</p>
+        <p class="pg-text pg-dim">Siamo a tua disposizione negli orari di apertura.</p>
+        <div class="pg-btns">
+            <a class="pg-btn pg-btn-primary" href="tel:+390952165888">Chiama</a>
+            <a class="pg-btn" target="_blank" rel="noopener"
+               href="https://wa.me/390952165888?text=Ciao%2C%20ho%20bisogno%20di%20aiuto%20con%20l'app%20Enjoy">WhatsApp</a>
+        </div>
+        <p class="pg-text pg-dim" style="font-size:0.72rem; text-align:center; margin-top:10px;">WhatsApp per informazioni e aiuto con l'app</p>
+        <p class="pg-text" style="font-size:0.85rem; text-align:center; margin-top:12px;">
+            <a href="mailto:parrucchierienjoy@gmail.com" class="pg-gold" style="text-decoration:none;">parrucchierienjoy@gmail.com</a>
+        </p>
+        <p class="pg-text" style="font-size:0.8rem; text-align:center; margin-top:12px;">
+            <a href="dove-siamo.html" class="pg-gold">Dove siamo e orari</a>
+        </p>
+    </section>
+</main>
+
+<script src="config.js"></script>
+<script src="bottom-nav.js"></script>
+</body>
+</html>
