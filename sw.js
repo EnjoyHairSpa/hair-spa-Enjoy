@@ -1,7 +1,8 @@
 // Service Worker - Enjoy Bio Hair Spa
-// Step 2: abilita installabilità PWA + gestione notifiche push (attivate in Step 3)
+// Installabilità PWA + gestione notifiche push
 
-const CACHE_NAME = 'enjoy-hair-spa-v1.2.4';
+const CACHE_NAME = 'enjoy-hair-spa-v1.2.5';
+const PAGINA_NOTIFICHE = './notifiche.html';
 
 // Installazione: richiesto da Chrome per considerare il sito "installabile"
 self.addEventListener('install', (event) => {
@@ -23,7 +24,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(fetch(event.request));
 });
 
-// --- Da qui in poi: gestione notifiche push (pronta, si attiva da Step 3) ---
+// --- Notifiche push ---
 
 self.addEventListener('push', (event) => {
   let data = {};
@@ -38,26 +39,42 @@ self.addEventListener('push', (event) => {
     body: data.body || '',
     icon: 'icon-192.png',
     badge: 'icon-192.png',
-    data: data.url || './area-riservata.html'
+    data: data.url || PAGINA_NOTIFICHE
   };
 
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
-// Click sulla notifica: apre l'area riservata
+// Tocco sulla notifica: apre la pagina Notifiche dell'app
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const urlToOpen = event.notification.data || './area-riservata.html';
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window' }).then((clientList) => {
-      for (const client of clientList) {
-        if (client.url.includes('area-riservata.html') && 'focus' in client) {
+  const urlDaAprire = new URL(event.notification.data || PAGINA_NOTIFICHE, self.registration.scope).href;
+
+  event.waitUntil((async () => {
+    const finestre = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+
+    // 1. La pagina Notifiche è già aperta: la portiamo in primo piano
+    for (const client of finestre) {
+      if (client.url.includes('notifiche.html') && 'focus' in client) {
+        return client.focus();
+      }
+    }
+
+    // 2. L'app è aperta su un'altra pagina: la spostiamo su Notifiche
+    for (const client of finestre) {
+      if ('navigate' in client && 'focus' in client) {
+        try {
+          await client.navigate(urlDaAprire);
           return client.focus();
+        } catch (e) {
+          // alcuni browser non lo permettono: proviamo ad aprire una finestra nuova
         }
       }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(urlToOpen);
-      }
-    })
-  );
+    }
+
+    // 3. App chiusa (o spostamento non riuscito): apriamo la pagina Notifiche
+    if (self.clients.openWindow) {
+      return self.clients.openWindow(urlDaAprire);
+    }
+  })());
 });

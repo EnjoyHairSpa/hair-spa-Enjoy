@@ -98,7 +98,7 @@ const S = {
     // passo 1
     scelti1: new Map(),          // categoria -> servizio_id (uno per categoria)
     consulenze: new Set(),
-    catAperta: null,
+    catAperta: null,             // categoria aperta nella finestra dei servizi
     consulenzaRifiutata: false,
 
     // passo 2
@@ -127,6 +127,7 @@ function parseGiorno(valore) {
 
 const servizio = id => S.mappa.get(Number(id));
 const nomeServizio = id => servizio(id)?.nome_servizio || ('Servizio ' + id);
+const descrDi = id => String(servizio(id)?.descrizione || '').trim();
 const dispDi = id => S.disp.get(Number(id)) || 0;
 const copre = id => dispDi(id) > 0;   // il percorso copre questo servizio
 
@@ -316,19 +317,37 @@ function renderLista() {
     lista.innerHTML = serviziSceglibili().filter(s => s.categoria === S.catAperta).map(s => {
         const sel = S.scelti1.get(S.catAperta) === Number(s.id);
         const d = dispDi(s.id);
+        // Descrizione semplice del servizio (colonna services.descrizione)
+        const descrizione = s.descrizione ? String(s.descrizione).trim() : '';
         return `
             <div class="riga-servizio ${sel ? 'selezionato' : ''}" data-servizio="${s.id}">
                 <span>${d > 0 ? '<span class="stella">★</span>' : ''}${esc(s.nome_servizio)}
-                    ${d > 0 ? `<span class="descr">Nel tuo percorso: ${d === 1 ? '1 disponibile' : d + ' disponibili'}</span>` : ''}
+                    ${descrizione ? `<span class="descr">${esc(descrizione)}</span>` : ''}
+                    ${d > 0 ? `<span class="descr">★ Nel tuo percorso: ${d === 1 ? '1 disponibile' : d + ' disponibili'}</span>` : ''}
                 </span>
                 <span class="pallino"></span>
             </div>`;
     }).join('');
 }
-
 function aggiornaScelti1() {
     const nomi = [...S.consulenze].map(nomeServizio).concat([...S.scelti1.values()].map(nomeServizio));
     document.getElementById('sceltiPasso1').textContent = nomi.length ? 'Hai scelto: ' + nomi.join(', ') : '';
+}
+
+// ---------- Finestra dei servizi della categoria (sale dal basso) ----------
+function apriFoglio(cat) {
+    document.getElementById('foglioTitolo').textContent = cat;
+    document.getElementById('foglioServizi').classList.remove('passo-nascosto');
+    document.body.classList.add('foglio-aperto');
+    const corpo = document.querySelector('#foglioServizi .foglio-corpo');
+    if (corpo) corpo.scrollTop = 0;
+}
+
+function chiudiFoglio() {
+    document.getElementById('foglioServizi').classList.add('passo-nascosto');
+    document.body.classList.remove('foglio-aperto');
+    S.catAperta = null;
+    renderCategorie();
 }
 
 // ?servizi=47,45 (riquadri "Prenotazione rapida" della home)
@@ -337,16 +356,14 @@ function applicaPreselezione() {
     if (!parametro) return;
 
     const ids = [...new Set(parametro.split(',').map(v => parseInt(v, 10)).filter(n => Number.isInteger(n) && n > 0))].slice(0, 20);
-    let primaCat = null;
     ids.forEach(id => {
         const s = servizio(id);
         if (!s) return;
         if (CONSULENZE_IDS.includes(id)) { S.consulenze.add(id); return; }
         if (s.categoria === CATEGORIA_SHAMPOO) return;
         S.scelti1.set(s.categoria, id);
-        if (!primaCat) primaCat = s.categoria;
     });
-    if (primaCat) S.catAperta = primaCat;
+    // Le categorie scelte mostrano il ✓; la finestra dei servizi resta chiusa
     renderConsulenza();
     renderCategorie();
 }
@@ -496,8 +513,8 @@ function htmlGruppo(g, i) {
 
     const opzioni = g.opzioni.map(id => {
         const isBase = id === g.base;
-        const descr = isBase ? '' : infoUpgrade(g.base, id);
-        return `
+        const descr = isBase ? '' : (descrDi(id) || infoUpgrade(g.base, id));
+            return `
             <div class="opzione ${g.scelto === id ? 'selezionato' : ''}" data-gruppo="${i}" data-id="${id}">
                 <span class="pallino"></span>
                 <span class="testo">${isBase && g.tipo === 'scelto' ? '' : ''}${esc(nomeServizio(id))}
@@ -541,8 +558,10 @@ function htmlConsiglio(c, i) {
             ${c.opzioni.map(id => `
                 <div class="opzione ${S.extra.has(id) ? 'selezionato' : ''}" data-consiglio="${i}" data-id="${id}">
                     <span class="pallino"></span>
-                    <span class="testo">${esc(nomeServizio(id))}</span>
-                </div>`).join('')}
+                    <span class="testo">${esc(nomeServizio(id))}
+                        ${descrDi(id) ? `<span class="descr">${esc(descrDi(id))}</span>` : ''}
+                    </span>
+                    </div>`).join('')}
         </div>`;
 }
 
@@ -551,12 +570,13 @@ function htmlPlus(c, i) {
     return c.opzioni.map(id => {
         const titolo = c.opzioni.length === 1 ? (r.titolo || nomeServizio(id)) : nomeServizio(id);
         const sotto = c.opzioni.length === 1 ? (r.titolo ? nomeServizio(id) + (r.frase ? ' · ' + r.frase : '') : (r.frase || '')) : (r.frase || '');
+        const sottoFinale = sotto || descrDi(id);
         const agg = S.extra.has(id);
-        return `
+            return `
             <div class="carta-plus">
                 <span class="testo"><strong>${esc(titolo)}</strong>
-                    ${sotto ? `<span class="descr">${esc(sotto)}</span>` : ''}
-                </span>
+                    ${sottoFinale ? `<span class="descr">${esc(sottoFinale)}</span>` : ''}
+                    </span>
                 <button type="button" class="btn-plus ${agg ? 'aggiunto' : ''}" data-consiglio="${i}" data-id="${id}">
                     ${agg ? '✓ Aggiunto' : '+ Aggiungi'}
                 </button>
@@ -676,16 +696,17 @@ function collegaEventi() {
         mostraAvviso('avvisoPasso1', '');
     });
 
-    // Categorie
+    // Categorie: il tocco apre la finestra con i servizi della categoria
     document.getElementById('griglia-categorie').addEventListener('click', e => {
         const btn = e.target.closest('[data-categoria]');
         if (!btn) return;
         const cat = btn.dataset.categoria;
-        S.catAperta = S.catAperta === cat ? null : cat;
+        S.catAperta = cat;
         renderCategorie();
+        apriFoglio(cat);
     });
 
-    // Servizi (uno per categoria)
+    // Servizi nella finestra (uno per categoria)
     document.getElementById('lista-servizi').addEventListener('click', e => {
         const riga = e.target.closest('[data-servizio]');
         if (!riga) return;
@@ -695,6 +716,16 @@ function collegaEventi() {
         else S.scelti1.set(cat, id);
         renderCategorie();
         mostraAvviso('avvisoPasso1', '');
+    });
+
+    // Chiusura della finestra: Conferma scelta, ✕, tocco fuori, tasto Esc
+    document.getElementById('btnConfermaFoglio').addEventListener('click', chiudiFoglio);
+    document.getElementById('btnChiudiFoglio').addEventListener('click', chiudiFoglio);
+    document.getElementById('foglioServizi').addEventListener('click', e => {
+        if (e.target.id === 'foglioServizi') chiudiFoglio();
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !document.getElementById('foglioServizi').classList.contains('passo-nascosto')) chiudiFoglio();
     });
 
     // Avanti dal passo 1
@@ -805,7 +836,7 @@ async function inviaPrenotazione(e) {
                 const ok = confirm(`Hai già una prenotazione quel giorno per: ${doppie.join(', ')}.\nVuoi inviare comunque questa richiesta?`);
                 if (!ok) {
                     btn.disabled = false;
-                    btn.innerText = "CONFERMA PRENOTAZIONE";
+                    btn.innerText = "INVIA LA RICHIESTA";
                     return;
                 }
             }
@@ -882,6 +913,6 @@ async function inviaPrenotazione(e) {
         console.error(error);
         alert("Errore durante la prenotazione: " + error.message);
         btn.disabled = false;
-        btn.innerText = "CONFERMA PRENOTAZIONE";
+        btn.innerText = "INVIA LA RICHIESTA";
     }
 }

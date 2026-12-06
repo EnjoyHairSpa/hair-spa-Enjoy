@@ -109,9 +109,11 @@ async function caricaTutto(userId) {
     const chiusi = conStato.filter(x => x.stato !== 'attivo');
 
     const proposta = richieste.find(r => r.stato === 'proposta_inviata');
-
     renderizzaProposta(proposta, userId);
-    renderizzaPercorsoAttivo(attivo ? attivo.p : null, oggi);
+
+    // Le visite sono le pieghe del percorso: ci serve sapere quali servizi sono pieghe
+    const idPieghe = attivo ? await caricaIdPieghe(attivo.p.percorsi_servizi || []) : new Set();
+    renderizzaPercorsoAttivo(attivo ? attivo.p : null, oggi, idPieghe);
     renderizzaVuoto(richieste, !!proposta, !!attivo);
     renderizzaCompletati(storico, chiusi);
 
@@ -227,8 +229,37 @@ function disegnaDisponibilita(usati, totali) {
     }
     return `<span class="puntini" role="img" aria-label="${descrizione}" title="${descrizione}">${puntini}</span>`;
 }
+// Legge da 'services' la categoria dei servizi del percorso e restituisce gli id delle pieghe
+async function caricaIdPieghe(servizi) {
+    const pieghe = new Set();
+    const ids = [...new Set(servizi.map(s => s.servizio_id).filter(id => id != null))];
+    if (ids.length === 0) return pieghe;
 
-function renderizzaPercorsoAttivo(percorso, oggi) {
+    const { data, error } = await _supabase
+        .from('services')
+        .select('id, categoria')
+        .in('id', ids);
+
+    if (error) {
+        console.error('Errore lettura categorie servizi:', error);
+        return pieghe;
+    }
+
+    (data || []).forEach(s => {
+        if (String(s.categoria || '').toLowerCase().includes('piega')) pieghe.add(String(s.id));
+    });
+    return pieghe;
+}
+
+// Una riga del percorso è una piega se la sua categoria è "piega"
+// (di riserva: se il nome contiene "piega")
+function eRigaPiega(s, idPieghe) {
+    if (s.servizio_id != null && idPieghe.has(String(s.servizio_id))) return true;
+    return String(s.nome_servizio || '').toLowerCase().includes('piega');
+}
+
+
+function renderizzaPercorsoAttivo(percorso, oggi, idPieghe) {
     const container = document.getElementById('percorso-attivo-container');
 
     if (!percorso) {
@@ -237,25 +268,51 @@ function renderizzaPercorsoAttivo(percorso, oggi) {
     }
 
     const servizi = percorso.percorsi_servizi || [];
+    idPieghe = idPieghe || new Set();
 
+    // Totali di tutti i servizi (servono per "Tutto prenotato" e per i percorsi senza pieghe)
     const totali = servizi.reduce((t, s) => t + (Number(s.quantita_totale) || 0), 0);
     const usati = servizi.reduce((t, s) => t + (Number(s.quantita_usata) || 0), 0);
     const restano = Math.max(0, totali - usati);
     const tuttoPrenotato = totali > 0 && restano === 0;
 
-    const frazione = totali > 0 ? Math.min(1, usati / totali) : 0;
+    // Visite in salone = pieghe (ogni visita ha sempre una piega)
+    const righePieghe = servizi.filter(s => eRigaPiega(s, idPieghe));
+    const visiteTot = righePieghe.reduce((t, s) => t + (Number(s.quantita_totale) || 0), 0);
+    const visiteUsate = righePieghe.reduce((t, s) => t + (Number(s.quantita_usata) || 0), 0);
+    const visiteRimaste = Math.max(0, visiteTot - visiteUsate);
+    const conVisite = visiteTot > 0;
+
+    // Anello: visite se ci sono pieghe, altrimenti servizi (come prima)
+    const anelloUsati = conVisite ? visiteUsate : usati;
+    const anelloTot = conVisite ? visiteTot : totali;
+    const frazione = anelloTot > 0 ? Math.min(1, anelloUsati / anelloTot) : 0;
     const circonferenza = 2 * Math.PI * 34;
     const tratto = (frazione * circonferenza).toFixed(1);
 
     const giorni = giorniAllaScadenza(percorso, oggi);
     const urgente = giorni !== null && giorni <= 7;
-
     const nome = percorso.nome_percorso || 'Il tuo percorso';
+    const fino = `fino al ${formatDataLunga(percorso.data_scadenza)}`;
 
-    let frase;
-    if (tuttoPrenotato) frase = 'Hai utilizzato tutti i servizi';
-    else if (restano === 1) frase = 'Ti resta 1 servizio';
-    else frase = `Ti restano ${restano} servizi`;
+    let numeroAnello, sottoAnello, frase, dettaglio, ariaAnello;
+    if (conVisite) {
+        numeroAnello = String(visiteRimaste);
+        sottoAnello = visiteRimaste === 1 ? 'visita rimasta' : 'visite rimaste';
+        if (visiteRimaste === 0) frase = 'Hai utilizzato tutte le visite';
+        else if (visiteRimaste === 1) frase = 'Ti resta 1 visita in salone';
+        else frase = `Ti restano ${visiteRimaste} visite in salone`;
+        dettaglio = `${visiteUsate} di ${visiteTot} ${visiteUsate === 1 ? 'già usata' : 'già usate'} · ${fino}`;
+        ariaAnello = `${visiteRimaste} visite rimaste su ${visiteTot}`;
+    } else {
+        numeroAnello = `${usati}/${totali}`;
+        sottoAnello = 'usati';
+        if (tuttoPrenotato) frase = 'Hai utilizzato tutti i servizi';
+        else if (restano === 1) frase = 'Ti resta 1 servizio';
+        else frase = `Ti restano ${restano} servizi`;
+        dettaglio = fino;
+        ariaAnello = `${usati} servizi usati su ${totali}`;
+    }
 
     const righe = servizi.map(s => {
         const tot = Number(s.quantita_totale) || 0;
@@ -282,29 +339,30 @@ function renderizzaPercorsoAttivo(percorso, oggi) {
             </div>
 
             <div class="hero-main">
-                <svg class="hero-ring" viewBox="0 0 84 84" role="img" aria-label="${usati} servizi usati su ${totali}">
+                <svg class="hero-ring" viewBox="0 0 84 84" role="img" aria-label="${ariaAnello}">
                     <circle class="ring-bg" cx="42" cy="42" r="34" fill="none" stroke-width="5"></circle>
                     <circle class="ring-fg" cx="42" cy="42" r="34" fill="none" stroke-width="5" stroke-linecap="round"
                             stroke-dasharray="${tratto} ${circonferenza.toFixed(1)}" transform="rotate(-90 42 42)"></circle>
-                    <text class="ring-num" x="42" y="40" text-anchor="middle">${usati}/${totali}</text>
-                    <text class="ring-sub" x="42" y="55" text-anchor="middle">usati</text>
+                    <text class="ring-num" x="42" y="${conVisite ? 44 : 40}" text-anchor="middle"
+                          style="${conVisite ? 'font-size:24px;' : ''}">${numeroAnello}</text>
+                    <text class="ring-sub" x="42" y="${conVisite ? 58 : 55}" text-anchor="middle"
+                          style="${conVisite ? 'font-size:9.5px;' : ''}">${sottoAnello}</text>
                 </svg>
 
                 <div class="hero-info">
                     <div class="hero-nome">${esc(nome)}</div>
                     <div class="hero-restano">${frase}</div>
-                    <div class="hero-fino">fino al ${formatDataLunga(percorso.data_scadenza)}</div>
+                    <div class="hero-fino">${dettaglio}</div>
                 </div>
             </div>
 
             <div class="servizi-titolo">I TUOI SERVIZI</div>
             ${righe}
 
-            ${tuttoPrenotato ? '' : `<a class="btn-primario" href="${PAGINA_PRENOTAZIONE}">Prenota un servizio</a>`}
+            ${tuttoPrenotato ? '' : `<a class="btn-primario" href="${PAGINA_PRENOTAZIONE}">Prenota i tuoi servizi</a>`}
         </div>
     `;
 }
-
 // ---------------------------------------------------------------
 // 3. Nessun percorso: invito a iniziare (o stato della richiesta)
 // ---------------------------------------------------------------

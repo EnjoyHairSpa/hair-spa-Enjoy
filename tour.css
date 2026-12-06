@@ -1,0 +1,79 @@
+/* ==========================================================
+   tour.css — aspetto del tour guidato (uguale in tutte le pagine)
+   File isolato: classi e id con prefisso enjoy-tour.
+   ========================================================== */
+
+/* Blocca i tocchi sulla pagina mentre il tour è aperto */
+#enjoy-tour-block {
+    position: fixed; inset: 0; z-index: 99990;
+    background: transparent;
+}
+
+/* Zona illuminata: il resto dello schermo viene scurito dall'ombra */
+#enjoy-tour-spot {
+    position: fixed; z-index: 99991;
+    border: 2px solid #c9a35a; border-radius: 14px;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.78), 0 0 18px rgba(201, 163, 90, 0.45);
+    pointer-events: none;
+    transition: left .25s ease, top .25s ease, width .25s ease, height .25s ease;
+}
+/* Passo senza zona (benvenuto): solo schermo scuro */
+#enjoy-tour-spot.centro {
+    left: 50%; top: 50%; width: 0; height: 0; border: 0;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.78);
+}
+
+/* Scheda con la spiegazione */
+#enjoy-tour-card {
+    position: fixed; z-index: 99992;
+    left: 16px; right: 16px; margin: 0 auto; max-width: 340px;
+    background: linear-gradient(145deg, #1a1a1a, #0d0d0d);
+    border: 1px solid #c9a35a; border-radius: 16px;
+    padding: 18px 18px 14px; box-sizing: border-box;
+    color: #e8e2d6; font-family: inherit;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+.enjoy-tour-testa {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    margin: 0 0 8px;
+}
+.enjoy-tour-conta {
+    font-size: 0.68rem; letter-spacing: 1.5px; color: #c9a35a;
+    text-transform: uppercase; margin: 0;
+}
+/* Pulsante voce di Joyce */
+.enjoy-tour-voce {
+    background: transparent; border: 1px solid #c9a35a; color: #c9a35a;
+    border-radius: 16px; padding: 5px 11px; font-size: 0.7rem; letter-spacing: 0.5px;
+    cursor: pointer; font-family: inherit; white-space: nowrap;
+}
+.enjoy-tour-voce.attiva { background: #c9a35a; color: #141210; }
+.enjoy-tour-titolo {
+    font-size: 1.05rem; color: #c9a35a; margin: 0 0 6px; font-weight: 500;
+}
+.enjoy-tour-testo {
+    font-size: 0.95rem; line-height: 1.5; margin: 0 0 16px; color: #ddd;
+}
+.enjoy-tour-btns { display: flex; gap: 10px; }
+.enjoy-tour-btn {
+    flex: 1; padding: 12px 8px; border-radius: 22px;
+    border: 1px solid #c9a35a; background: transparent; color: #c9a35a;
+    font-size: 0.78rem; letter-spacing: 1px; text-transform: uppercase;
+    cursor: pointer; font-family: inherit;
+}
+.enjoy-tour-btn.primario { background: #c9a35a; color: #141210; font-weight: 600; }
+/* Pulsante "?" per rivedere la guida della pagina */
+#enjoy-tour-aiuto {
+    position: fixed; z-index: 50;
+    top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px;
+    width: 34px; height: 34px; padding: 0; border-radius: 50%;
+    border: 1px solid #c9a35a; background: rgba(20, 18, 16, 0.85);
+    color: #c9a35a; font-size: 1rem; font-family: inherit; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+}
+
+.enjoy-tour-salta {
+    display: block; margin: 12px auto 0; background: none; border: 0;
+    color: #8a8171; font-size: 0.75rem; text-decoration: underline;
+    cursor: pointer; font-family: inherit;
+}

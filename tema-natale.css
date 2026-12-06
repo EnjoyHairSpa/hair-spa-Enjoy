@@ -1,0 +1,83 @@
+/* ==========================================================
+   tema-natale.css — Tema natalizio (variante B: oro + bordeaux)
+   Attivo solo quando tema-natale.js aggiunge la classe body.tema-natale
+   ========================================================== */
+
+/* Ghirlanda di puntini oro e bordeaux sotto la barra in alto */
+body.tema-natale .pg-top { position: relative; }
+body.tema-natale .dash-topbar::after,
+body.tema-natale .pg-top::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -7px;
+  height: 6px;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, #c9a35a 1.3px, transparent 1.8px),
+    radial-gradient(circle, #8b2332 1.3px, transparent 1.8px);
+  background-size: 24px 6px, 24px 6px;
+  background-position: 0 0, 12px 0;
+  opacity: 0.85;
+}
+
+/* Stelline accanto al logo */
+.natale-logo { display: inline-flex; align-items: center; }
+.natale-stella { color: #c9a35a; font-size: 11px; margin: 0 7px; opacity: 0.9; }
+
+/* Card "Buone feste" in cima alla dashboard */
+.natale-card {
+  position: relative;
+  overflow: hidden;
+  margin: 16px 0 4px;
+  border: 1px solid #8b2332;
+  background: #24120f;
+  border-radius: 14px;
+  padding: 16px;
+}
+.natale-card h3 {
+  margin: 0 0 4px;
+  color: #c9a35a;
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.natale-card p {
+  margin: 0 0 12px;
+  padding-right: 34px;
+  color: #b89a8a;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.natale-card a {
+  display: inline-block;
+  background: #c9a35a;
+  color: #141210;
+  border-radius: 20px;
+  padding: 9px 16px;
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-weight: 600;
+  text-decoration: none;
+}
+.natale-card svg { position: absolute; right: 14px; top: 14px; color: #c9a35a; opacity: 0.85; }
+
+/* Brillantini oro (pochi secondi, una volta per sessione) */
+.natale-brillantini { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
+.natale-brillantini i {
+  position: absolute;
+  top: -10px;
+  border-radius: 50%;
+  background: #c9a35a;
+  opacity: 0;
+  animation: natale-cade 4.5s ease-in forwards;
+}
+@keyframes natale-cade {
+  0%   { transform: translateY(0);     opacity: 0; }
+  15%  { opacity: 0.9; }
+  100% { transform: translateY(105vh); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .natale-brillantini { display: none; }
+}

@@ -7,6 +7,7 @@
     <link rel="icon" type="image/png" href="logo chiaro.png">
     <link rel="stylesheet" href="dark-luxury.css">
     <link rel="stylesheet" href="dashboard-preview.css">
+    <link rel="stylesheet" href="transizioni.css">
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -62,6 +63,17 @@
         .pg-orario.chiuso { color: var(--dash-text-dim); }
         .pg-orario.oggi { color: var(--dash-gold); }
         .pg-stato { font-size: 0.75rem; margin: 10px 0 0; }
+
+        /* ---------- Orari delle feste ---------- */
+        .pg-feste { border-color: var(--dash-gold); }
+        .pg-nota {
+            font-size: 0.72rem; color: var(--dash-text-dim);
+            margin: -3px 0 4px; font-style: italic;
+        }
+        .pg-auguri {
+            font-size: 0.75rem; color: var(--dash-gold);
+            text-align: center; margin: 12px 0 0; letter-spacing: 1px;
+        }
     </style>
 </head>
 <body>
@@ -113,6 +125,13 @@
         <p id="statoOra" class="pg-stato"></p>
     </section>
 
+    <!-- Orari delle feste (si vede solo se ci sono date non ancora passate) -->
+    <section id="cardFeste" class="pg-card pg-feste" style="display:none;">
+        <p class="pg-label">&#10022; Orari delle feste</p>
+        <div id="listaFeste"></div>
+        <p class="pg-auguri">Buone feste da Enjoy &#10022;</p>
+    </section>
+
     <!-- Contatti -->
     <div class="pg-btns">
         <a class="pg-btn pg-btn-primary" href="tel:+390952165888">Chiama</a>
@@ -149,6 +168,19 @@
         { giorno: 0, nome: 'Domenica',  apre: null,    chiude: null }
     ];
 
+    // ---------- Orari delle feste: per cambiarli basta modificare questa tabella ----------
+    // data in formato "AAAA-MM-GG"; apre/chiude null = chiuso; nota facoltativa.
+    // Per un'apertura straordinaria basta aggiungere una riga con apre/chiude.
+    // Il riquadro mostra solo le date non ancora passate: dopo l'ultima sparisce da solo.
+    const FESTE = [
+        { data: '2026-12-24', apre: '09:30', chiude: '18:30', nota: 'Chiusura a fine appuntamenti' },
+        { data: '2026-12-25', apre: null,    chiude: null },
+        { data: '2026-12-26', apre: null,    chiude: null },
+        { data: '2026-12-31', apre: '09:30', chiude: '18:30', nota: 'Chiusura a fine appuntamenti' },
+        { data: '2027-01-01', apre: null,    chiude: null },
+        { data: '2027-01-06', apre: null,    chiude: null }
+    ];
+
     const formattaOra = hhmm => hhmm.replace(/^0/, '').replace(':', ':');
     const inMinuti = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
@@ -156,33 +188,85 @@
     const oggi = adesso.getDay();
     const minutiOra = adesso.getHours() * 60 + adesso.getMinutes();
 
+    // Data di oggi "AAAA-MM-GG" letta in ora locale del telefono (niente UTC).
+    // Per provare un giorno delle feste: dove-siamo.html?prova=2026-12-25
+    // (cambia solo il controllo delle feste, non gli orari della settimana).
+    const due = n => String(n).padStart(2, '0');
+    const oggiISO = new URLSearchParams(location.search).get('prova') ||
+        adesso.getFullYear() + '-' + due(adesso.getMonth() + 1) + '-' + due(adesso.getDate());
+    const festaOggi = FESTE.find(f => f.data === oggiISO);
+    const chiusoPerFeste = !!(festaOggi && !festaOggi.apre);
+
     const lista = document.getElementById('listaOrari');
     ORARI.forEach(o => {
+        const eOggi = o.giorno === oggi;
+        const chiusoOggiFeste = eOggi && chiusoPerFeste;
+
         const riga = document.createElement('div');
-        riga.className = 'pg-orario' + (o.apre ? '' : ' chiuso') + (o.giorno === oggi ? ' oggi' : '');
+        riga.className = 'pg-orario' + (o.apre && !chiusoOggiFeste ? '' : ' chiuso') + (eOggi ? ' oggi' : '');
 
         const nome = document.createElement('span');
-        nome.textContent = o.nome + (o.giorno === oggi ? ' \u00b7 oggi' : '');
+        nome.textContent = o.nome + (eOggi ? ' · oggi' : '');
 
         const ore = document.createElement('span');
-        ore.textContent = o.apre ? formattaOra(o.apre) + ' \u2013 ' + formattaOra(o.chiude) : 'Chiuso';
+        if (chiusoOggiFeste) ore.textContent = 'Chiuso per le feste';
+        else ore.textContent = o.apre ? formattaOra(o.apre) + ' – ' + formattaOra(o.chiude) : 'Chiuso';
 
         riga.appendChild(nome);
         riga.appendChild(ore);
         lista.appendChild(riga);
     });
 
-    // Aperto adesso?
+    // Aperto adesso? (logica degli orari invariata; prima si guarda solo se oggi è chiuso per le feste)
     const orarioOggi = ORARI.find(o => o.giorno === oggi);
     const stato = document.getElementById('statoOra');
-    if (orarioOggi && orarioOggi.apre &&
+    if (chiusoPerFeste) {
+        stato.textContent = 'Chiuso oggi per le feste';
+        stato.className = 'pg-stato pg-dim';
+    } else if (orarioOggi && orarioOggi.apre &&
         minutiOra >= inMinuti(orarioOggi.apre) && minutiOra < inMinuti(orarioOggi.chiude)) {
-        stato.textContent = 'Aperto adesso';
+        stato.textContent = 'Aperto adesso' + (festaOggi && festaOggi.nota ? ' · ' + festaOggi.nota.toLowerCase() : '');
         stato.className = 'pg-stato pg-gold';
     } else {
         stato.textContent = 'Chiuso adesso';
         stato.className = 'pg-stato pg-dim';
     }
+
+    // ---------- Riquadro "Orari delle feste" ----------
+    (function mostraFeste() {
+        const prossime = FESTE.filter(f => f.data >= oggiISO);
+        if (prossime.length === 0) return;
+
+        const contenitore = document.getElementById('listaFeste');
+        prossime.forEach(f => {
+            const [a, m, g] = f.data.split('-').map(Number);
+            let etichetta = new Date(a, m - 1, g).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+            etichetta = etichetta.charAt(0).toUpperCase() + etichetta.slice(1);
+            const eOggi = f.data === oggiISO;
+
+            const riga = document.createElement('div');
+            riga.className = 'pg-orario' + (f.apre ? '' : ' chiuso') + (eOggi ? ' oggi' : '');
+
+            const nome = document.createElement('span');
+            nome.textContent = etichetta + (eOggi ? ' · oggi' : '');
+
+            const ore = document.createElement('span');
+            ore.textContent = f.apre ? formattaOra(f.apre) + ' – ' + formattaOra(f.chiude) : 'Chiuso';
+
+            riga.appendChild(nome);
+            riga.appendChild(ore);
+            contenitore.appendChild(riga);
+
+            if (f.nota) {
+                const nota = document.createElement('p');
+                nota.className = 'pg-nota';
+                nota.textContent = f.nota;
+                contenitore.appendChild(nota);
+            }
+        });
+
+        document.getElementById('cardFeste').style.display = 'block';
+    })();
 
     // ---------- Su iPhone "Apri in Mappe" usa Mappe di Apple ----------
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;

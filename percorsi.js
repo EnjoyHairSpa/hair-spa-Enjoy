@@ -5,14 +5,14 @@ function generaCodiceCloud() {
     for (let i = 0; i < 6; i++) {
         risultato += caratteri.charAt(Math.floor(Math.random() * caratteri.length));
     }
-    return `NS-${risultato}`; 
+    return `NS-${risultato}`;
 }
 
 // --- HELPER PER WHATSAPP ---
 const PercorsiHelper = {
     formatWA(data) {
         const { nome, cognome, email, telefono, selezioni, dataVal, oraVal, note } = data;
-        
+
         const listaServizi = selezioni
             .map(s => `  • ${s.qty}x ${s.servizio}`)
             .join('\n');
@@ -40,35 +40,89 @@ const PercorsiHelper = {
             nome: profilo.nome || "Cliente",
             cognome: profilo.cognome || "",
             email: profilo.email || session.user.email,
-            telefono: profilo.telefono || "", // Telefono aggiunto qui
+            telefono: profilo.telefono || "",
             selezioni: selezioni,
             dataVal,
             oraVal,
             note: noteVal
         });
 
-        // 3. Apri WhatsApp
+        // 3. Apri WhatsApp (da togliere con l'anno nuovo: la richiesta arriva già nel gestionale)
         window.open(`https://wa.me/${numeroWA}?text=${messaggio}`, '_blank');
         return true;
     }
 };
 
+// --- REGOLE DEL PERCORSO ---
+const MINIMO_PIEGHE = 2;
+const MASSIMO_PER_SERVIZIO = 20;
+
+// Validità mostrata alla cliente: da 2 a 4 pieghe 30 giorni, dalla 5ª +7 giorni per piega.
+// (Informativa: la durata vera la imposta il salone all'attivazione.)
+function giorniValidita(pieghe) {
+    return pieghe <= 4 ? 30 : 30 + (pieghe - 4) * 7;
+}
+
+function eCategoriaPiega(cat) {
+    return String(cat || '').toLowerCase().includes('piega');
+}
+
+// --- FINESTRA DEI SERVIZI (sale dal basso) ---
+// Le liste dei servizi (con le caselle nascoste usate da validazione e invio) vivono nel "deposito"
+// e vengono spostate nella finestra quando la cliente tocca una categoria.
+let listaInFinestra = null;
+
+function apriFoglio(cat, lista) {
+    if (listaInFinestra) chiudiFoglio();
+    document.getElementById('foglioTitolo').textContent = cat;
+    const corpo = document.getElementById('foglioCorpo');
+    corpo.appendChild(lista);
+    corpo.scrollTop = 0;
+    listaInFinestra = lista;
+    document.getElementById('foglioServizi').hidden = false;
+    document.body.classList.add('foglio-aperto');
+}
+
+function chiudiFoglio() {
+    if (listaInFinestra) {
+        document.getElementById('pc-deposito').appendChild(listaInFinestra);
+        listaInFinestra = null;
+    }
+    document.getElementById('foglioServizi').hidden = true;
+    document.body.classList.remove('foglio-aperto');
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     const form = document.getElementById('percorsiForm');
     const welcomeUser = document.getElementById('welcome-user');
     const extraContainer = document.getElementById('servizi-extra-container');
+    const deposito = document.getElementById('pc-deposito');
     const msg = document.getElementById('percorsoMessage');
     const btnRichiedi = document.getElementById('btnRichiedi');
+    const riepilogo = document.getElementById('riepilogoTesto');
+    const validitaInfo = document.getElementById('validitaInfo');
 
-    // --- CONTROLLO LOGIN ---
+    // --- CONTROLLO LOGIN (con ritorno qui dopo l'accesso) ---
     const { data: { session } } = await _supabase.auth.getSession();
-    if (!session) { 
+    if (!session) {
+        try {
+            sessionStorage.setItem('enjoyDopoLogin', JSON.stringify({ url: 'percorsi.html', t: Date.now() }));
+        } catch (e) { }
         window.location.href = "index.html?auth=required";
-        return; 
+        return;
     }
 
     btnRichiedi.disabled = true;
-    btnRichiedi.style.opacity = "0.5";
+
+    // --- CHIUSURA DELLA FINESTRA: Conferma, ✕, tocco fuori, tasto Esc ---
+    document.getElementById('btnConfermaFoglio').addEventListener('click', chiudiFoglio);
+    document.getElementById('btnChiudiFoglio').addEventListener('click', chiudiFoglio);
+    document.getElementById('foglioServizi').addEventListener('click', e => {
+        if (e.target.id === 'foglioServizi') chiudiFoglio();
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && listaInFinestra) chiudiFoglio();
+    });
 
     // --- RECUPERO PROFILO (con Telefono) ---
     const { data: profilo } = await _supabase
@@ -81,79 +135,234 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // --- CARICAMENTO SERVIZI ---
     const { data: servizi } = await _supabase.from('services').select('*').eq('visibile', true).order('categoria');
-    
+    const listePerCategoria = {};   // categoria -> lista dei servizi (per riaprire la finestra dal riepilogo)
+
     if (servizi && extraContainer) {
         extraContainer.innerHTML = "";
         const categorie = [...new Set(servizi.map(s => s.categoria))]
-            .filter(cat => cat !== 'Detersione'); // Lo Shampoo si aggancia da solo alle Pieghe, non va scelto a mano
+            .filter(cat => cat !== 'Detersione')                       // Lo Shampoo si aggancia da solo alle Pieghe
+            .sort((a, b) => (eCategoriaPiega(b) ? 1 : 0) - (eCategoriaPiega(a) ? 1 : 0)); // Pieghe per prima
 
         categorie.forEach(cat => {
-            const catWrapper = document.createElement('div');
-            catWrapper.className = 'accordion-item';
+            const isCatPiega = eCategoriaPiega(cat);
 
-            const title = document.createElement('div');
-            title.className = 'cat-title';
-            title.innerHTML = `<span style="font-size:0.85rem; letter-spacing:2px;">${cat}</span> <span class="arrow">▼</span>`;
+            // Riquadro della categoria: nome + contatore
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pc-catbtn' + (isCatPiega ? ' piega' : '');
 
-            const content = document.createElement('div');
-            content.className = 'cat-content';
-            content.style.display = "none";
-            content.style.padding = "0 15px 15px 15px";
+            const nomeCat = document.createElement('span');
+            nomeCat.textContent = (isCatPiega ? '✦ ' : '') + cat;
+
+            const info = document.createElement('span');
+            info.className = 'pc-cat-info';
+            info.dataset.cat = cat;
+
+            btn.appendChild(nomeCat);
+            btn.appendChild(info);
+
+            // Lista dei servizi della categoria: un servizio per riga con – / +
+            const lista = document.createElement('div');
+            lista.className = 'pc-lista';
 
             servizi.filter(s => s.categoria === cat).forEach(s => {
-                const item = document.createElement('div');
-                item.style = "display:flex; justify-content:space-between; align-items:center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05);";
-                const isPiega = s.categoria.toLowerCase().includes('piega');
-                
-                // QUI HO AGGIUNTO onfocus="this.select()" E AGIUSTATO GLI ATTRIBUTI INPUT
-                item.innerHTML = `
-                    <span style="color:#eee; font-size:0.95rem;">${s.nome_servizio}</span>
-                    <input type="number" name="servizio-qty" 
-                           class="${isPiega ? 'qty-input qty-piega' : 'qty-input'}"
-                           data-nome="${s.nome_servizio}" data-id="${s.id}" value="" placeholder="0" min="0" 
-                           onfocus="this.select()"
-                           style="width:55px; background:#000; border:1px solid #444; color:var(--gold); text-align:center; padding:5px;">
-                `;
-                content.appendChild(item);
-            });
-            title.onclick = () => {
-                const isHidden = content.style.display === "none";
-                content.style.display = isHidden ? "block" : "none";
-                title.querySelector('.arrow').style.transform = isHidden ? "rotate(180deg)" : "rotate(0deg)";
-            };
+                const isPiega = eCategoriaPiega(s.categoria);
 
-            catWrapper.appendChild(title);
-            catWrapper.appendChild(content);
-            extraContainer.appendChild(catWrapper);
+                const row = document.createElement('div');
+                row.className = 'pc-row';
+
+                const nome = document.createElement('span');
+                nome.textContent = s.nome_servizio;
+                // Descrizione semplice del servizio (colonna services.descrizione)
+                const testoDescr = String(s.descrizione || '').trim();
+                if (testoDescr) {
+                    const descr = document.createElement('small');
+                    descr.className = 'pc-descr';
+                    descr.textContent = testoDescr;
+                    nome.appendChild(descr);
+                }
+
+                const step = document.createElement('span');
+                step.className = 'pc-step';
+
+                const meno = document.createElement('button');
+                meno.type = 'button';
+                meno.className = 'pc-sb';
+                meno.textContent = '–';
+                meno.setAttribute('aria-label', 'Togli ' + s.nome_servizio);
+                meno.disabled = true;
+
+                const numero = document.createElement('span');
+                numero.className = 'pc-n zero';
+                numero.textContent = '0';
+
+                const piu = document.createElement('button');
+                piu.type = 'button';
+                piu.className = 'pc-sb piu';
+                piu.textContent = '+';
+                piu.setAttribute('aria-label', 'Aggiungi ' + s.nome_servizio);
+
+                // Casella numerica di sempre (nascosta): la usano validazione e invio
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.name = 'servizio-qty';
+                input.className = isPiega ? 'qty-input qty-piega' : 'qty-input';
+                input.dataset.nome = s.nome_servizio;
+                input.dataset.id = s.id;
+                input.dataset.cat = cat;
+                input.value = '';
+                input.min = '0';
+                input.readOnly = true;
+                input.tabIndex = -1;
+
+                function cambia(delta) {
+                    let v = (parseInt(input.value) || 0) + delta;
+                    v = Math.max(0, Math.min(v, MASSIMO_PER_SERVIZIO));
+                    input.value = v > 0 ? String(v) : '';
+                    numero.textContent = String(v);
+                    numero.classList.toggle('zero', v === 0);
+                    meno.disabled = v === 0;
+                    piu.disabled = v >= MASSIMO_PER_SERVIZIO;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+
+                meno.addEventListener('click', () => cambia(-1));
+                piu.addEventListener('click', () => cambia(+1));
+
+                step.appendChild(meno);
+                step.appendChild(numero);
+                step.appendChild(piu);
+
+                row.appendChild(nome);
+                row.appendChild(step);
+                row.appendChild(input);
+                lista.appendChild(row);
+            });
+
+            deposito.appendChild(lista);
+            listePerCategoria[cat] = lista;
+            btn.addEventListener('click', () => apriFoglio(cat, lista));
+            extraContainer.appendChild(btn);
         });
     }
 
-    // --- LOGICA VALIDAZIONE ---
+    // --- RIEPILOGO E VALIDAZIONE ---
     const validaPercorso = () => {
         let totalePieghe = 0;
-        document.querySelectorAll('.qty-piega').forEach(input => totalePieghe += parseInt(input.value) || 0);
+        let totaleServizi = 0;
+        const perCategoria = {};
 
-        if (totalePieghe >= 2) {
-            btnRichiedi.disabled = false;
-            btnRichiedi.style.opacity = "1";
-            msg.innerText = "✓ SOGLIA RAGGIUNTA";
-            msg.style.color = "var(--gold)";
-        } else {
-            btnRichiedi.disabled = true;
-            btnRichiedi.style.opacity = "0.5";
-            msg.innerText = totalePieghe > 0 ? `MANCANO ${2 - totalePieghe} PIEGHE` : "";
-            msg.style.color = "#ff4444";
+        document.querySelectorAll('input[name="servizio-qty"]').forEach(input => {
+            const q = parseInt(input.value) || 0;
+            totaleServizi += q;
+            if (input.classList.contains('qty-piega')) totalePieghe += q;
+            const cat = input.dataset.cat;
+            perCategoria[cat] = (perCategoria[cat] || 0) + q;
+        });
+
+        const minimoOk = totalePieghe >= MINIMO_PIEGHE;
+        const mancano = MINIMO_PIEGHE - totalePieghe;
+
+        // Contatore in ogni riquadro di categoria (il minimo pieghe si mostra una volta sola, nel riquadro sopra)
+        document.querySelectorAll('.pc-cat-info').forEach(info => {
+            const cat = info.dataset.cat;
+            const q = perCategoria[cat] || 0;
+            if (eCategoriaPiega(cat)) {
+                info.textContent = q > 0 ? (q === 1 ? '1 scelta' : `${q} scelte`) : '';
+            } else {
+                info.textContent = q > 0 ? (q === 1 ? '1 scelto' : `${q} scelti`) : '';
+            }
+            info.classList.remove('manca');
+            const riquadro = info.closest('.pc-catbtn');
+            if (riquadro) riquadro.classList.toggle('con-scelta', q > 0);
+        });
+
+        // Stato della regola pieghe (tutte le categorie di piega insieme)
+        const statoPieghe = document.getElementById('pcStatoPieghe');
+        if (statoPieghe) {
+            statoPieghe.textContent = minimoOk
+                ? `✓ ${totalePieghe} pieghe scelte`
+                : (mancano === 1 ? 'Ancora 1 piega da scegliere' : `Ancora ${mancano} pieghe da scegliere`);
+            statoPieghe.classList.toggle('ok', minimoOk);
         }
+
+        // Striscia di riepilogo in basso
+        if (riepilogo) {
+            if (totaleServizi === 0) {
+                riepilogo.textContent = 'Scegli almeno 2 pieghe';
+            } else {
+                // Ogni visita in salone ha una piega: visite = pieghe
+                const parteVisite = totalePieghe === 1 ? '1 visita' : `${totalePieghe} visite`;
+                const parteServizi = totaleServizi === 1 ? '1 servizio' : `${totaleServizi} servizi`;
+                riepilogo.innerHTML = `${parteVisite} · ${parteServizi} ` + (minimoOk
+                        ? '<span class="ok">✓</span>'
+                        : `<span class="ko">· ${mancano === 1 ? 'manca 1 piega' : `mancano ${mancano} pieghe`}</span>`);
+            }
+        }
+
+        // Riepilogo dettagliato "Il tuo percorso" (servizi scelti con quantità; lo shampoo è automatico e non si mostra)
+        const boxRiep = document.getElementById('pcRiepilogo');
+        const righeRiep = document.getElementById('pcRiepRighe');
+        const piedeRiep = document.getElementById('pcRiepPiede');
+        if (boxRiep && righeRiep && piedeRiep) {
+            const conConsulenza = !!document.getElementById('consulenza')?.checked;
+            righeRiep.innerHTML = '';
+
+            const aggiungiRiga = (nomeServ, qta, cat) => {
+                const riga = document.createElement('div');
+                riga.className = 'pc-riep-riga';
+                if (cat) riga.dataset.cat = cat;
+                const n = document.createElement('span');
+                n.textContent = nomeServ;
+                const q = document.createElement('b');
+                q.textContent = qta + '×';
+                riga.appendChild(n);
+                riga.appendChild(q);
+                righeRiep.appendChild(riga);
+            };
+
+            if (conConsulenza) aggiungiRiga('Consulenza sensoriale', 1, null);
+            document.querySelectorAll('input[name="servizio-qty"]').forEach(input => {
+                const q = parseInt(input.value) || 0;
+                if (q > 0) aggiungiRiga(input.dataset.nome, q, input.dataset.cat);
+            });
+
+            boxRiep.hidden = !(conConsulenza || totaleServizi > 0);
+
+            const parteVisite = totalePieghe === 1 ? '1 visita' : `${totalePieghe} visite`;
+            piedeRiep.innerHTML = minimoOk
+                ? `${parteVisite} · validità ${giorniValidita(totalePieghe)} giorni`
+                : `${parteVisite} · <span class="ko">${mancano === 1 ? 'manca 1 piega' : `mancano ${mancano} pieghe`}</span>`;
+        }
+
+        // Validità del percorso
+        if (validitaInfo) {
+            validitaInfo.innerHTML = `Minimo 2 visite (una piega per visita) · validità del percorso: <b>${giorniValidita(totalePieghe)} giorni</b> dall'attivazione`;
+        }
+
+        btnRichiedi.disabled = !minimoOk;
+        if (msg) msg.textContent = '';
     };
 
-    extraContainer.addEventListener('input', validaPercorso);
+    // Le caselle stanno nella finestra o nel deposito: ascoltiamo su tutta la pagina
+    document.addEventListener('input', e => {
+        if (e.target && e.target.name === 'servizio-qty') validaPercorso();
+    });
+    // La consulenza compare anche nel riepilogo
+    document.getElementById('consulenza')?.addEventListener('change', validaPercorso);
+    // Tocco su una riga del riepilogo: riapre la finestra di quella categoria per correggere
+    document.getElementById('pcRiepRighe')?.addEventListener('click', e => {
+        const riga = e.target.closest('[data-cat]');
+        if (riga && listePerCategoria[riga.dataset.cat]) apriFoglio(riga.dataset.cat, listePerCategoria[riga.dataset.cat]);
+    });
+    validaPercorso();
 
-    // --- INVIO FORM ---
+    // --- INVIO FORM (salvataggio identico a prima) ---
     form.onsubmit = async (e) => {
         e.preventDefault();
-        
+
         btnRichiedi.disabled = true;
-        btnRichiedi.innerText = "REGISTRAZIONE...";
+        btnRichiedi.innerText = "Invio...";
 
         const selezioni = [];
         document.querySelectorAll('input[name="servizio-qty"]').forEach(input => {
@@ -172,24 +381,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (totalePieghe > 0) {
             const shampooId = servizi.find(s => s.categoria === 'Detersione')?.id || null;
             selezioni.push({ servizio: "Shampoo", servizio_id: shampooId, qty: totalePieghe });
-        }        
-        
+        }
+
         const dataVal = document.getElementById('data').value;
         const oraVal = document.getElementById('orario').value;
         const noteVal = document.getElementById('note').value;
 
         try {
-            const codiceUnivoco = generaCodiceCloud(); 
-            
+            const codiceUnivoco = generaCodiceCloud();
+
             const record = {
                 cliente_id: session.user.id,
                 dettagli_percorso: {
                     servizi: selezioni,
                     data_inizio: dataVal,
-                    ora_inizio: oraVal
+                    ora_inizio: oraVal,
+                    numero_visite: totalePieghe,
+                    validita_giorni: giorniValidita(totalePieghe)
                 },
                 note: noteVal,
-                cloud_request_id: codiceUnivoco // Salvataggio codice univoco
+                cloud_request_id: codiceUnivoco
             };
 
             await PercorsiHelper.invia(_supabase, {
@@ -203,16 +414,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                 selezioni
             });
 
-            msg.innerText = "RITUALE RICHIESTO! TI CONTATTEREMO.";
-            msg.style.color = "var(--gold)";
-            
-            setTimeout(() => { window.location.href = "index.html"; }, 2500);
+            if (riepilogo) riepilogo.innerHTML = '<span class="ok">Richiesta inviata!</span>';
+            msg.textContent = "Ti contatteremo presto con la proposta.";
+            btnRichiedi.innerText = "Inviata ✓";
+
+            setTimeout(() => { window.location.href = "il-mio-percorso.html"; }, 2500);
 
         } catch (error) {
             console.error(error);
-            msg.innerText = "ERRORE DURANTE L'INVIO";
+            msg.textContent = "Errore durante l'invio. Riprova.";
+            msg.style.color = "#e07a6a";
             btnRichiedi.disabled = false;
-            btnRichiedi.innerText = "CONFERMA PERCORSO";
+            btnRichiedi.innerText = "Invia richiesta";
         }
     };
 });
