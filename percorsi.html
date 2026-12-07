@@ -2,269 +2,404 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Crea il tuo percorso - Enjoy Bio Hair Spa</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prenotazione - Hair Spa</title>
     <link rel="icon" type="image/png" href="logo chiaro.png">
     <link rel="stylesheet" href="dark-luxury.css">
-    <link rel="stylesheet" href="dashboard-preview.css">
+    <link rel="stylesheet" href="slot-popup.css">
     <link rel="stylesheet" href="tour.css">
     <link rel="stylesheet" href="transizioni.css">
-
-    <link rel="manifest" href="manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <link rel="apple-touch-icon" href="icon-192.png">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        body { background: var(--dash-bg); }
-        .pg-top {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 14px 16px; border-bottom: 1px solid var(--dash-border);
-            background: var(--dash-bg);
-        }
-        .pg-back { color: var(--dash-gold); display: flex; align-items: center; width: 44px; height: 44px; text-decoration: none; }
-        .pg-logo { height: 34px; }
-        .pg-main { max-width: 480px; margin: 0 auto; padding: 20px 16px 170px; color: var(--dash-text); }
-        .pg-title { font-size: 1.15rem; font-weight: 300; letter-spacing: 4px; text-transform: uppercase; text-align: center; margin: 4px 0 6px; }
-        .pg-sub { font-size: 0.8rem; color: var(--dash-text-dim); text-align: center; margin: 0 0 18px; line-height: 1.5; }
-        .pg-card { background: var(--dash-bg-card); border: 1px solid var(--dash-border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
-        .pg-label { font-size: 0.68rem; letter-spacing: 1.5px; color: var(--dash-gold); margin: 22px 2px 10px; text-transform: uppercase; }
+        /* ================= PASSI ================= */
+        .passo-nascosto { display: none !important; }
 
-        .pc-pacchetti {
-            display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--dash-text);
-            border-color: var(--dash-gold); background: rgba(201, 163, 90, 0.06);
+        .stepper { display: flex; justify-content: center; gap: 8px; margin: 0 0 22px; }
+        .stepper span {
+            font-size: 0.65rem; letter-spacing: 1px; text-transform: uppercase;
+            padding: 5px 12px; border-radius: 20px; border: 1px solid #333; color: #666;
+            transition: all 0.3s;
         }
-        .pc-pacchetti svg { color: var(--dash-gold); flex-shrink: 0; }
-        .pc-pacchetti span { flex: 1; font-size: 0.85rem; line-height: 1.4; }
-        .pc-pacchetti small { display: block; color: var(--dash-text-dim); font-size: 0.72rem; }
+        .stepper span.attivo { background: var(--gold); border-color: var(--gold); color: #0d0d0d; }
+        .stepper span.fatto { border-color: var(--gold); color: var(--gold); }
 
-        .pc-consulenza { display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
-        .pc-consulenza span { font-size: 0.88rem; line-height: 1.4; }
-        .pc-consulenza small { display: block; color: var(--dash-text-dim); font-size: 0.72rem; }
-        .pc-switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
-        .pc-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-        .pc-switch i {
-            position: absolute; inset: 0; border-radius: 14px; background: #2a251f;
-            border: 1px solid var(--dash-border); transition: background 0.2s;
-        }
-        .pc-switch i::after {
-            content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
-            border-radius: 50%; background: var(--dash-text-dim); transition: transform 0.2s, background 0.2s;
-        }
-        .pc-switch input:checked + i { background: var(--dash-gold); border-color: var(--dash-gold); }
-        .pc-switch input:checked + i::after { transform: translateX(20px); background: #141210; }
+        .titolo-passo { color: #eee; font-weight: 300; font-size: 1.15rem; letter-spacing: 1px; margin: 6px 0 14px; }
+        .etichetta-sezione { font-size: 0.65rem; letter-spacing: 2px; color: #777; text-transform: uppercase; margin: 22px 0 10px; }
 
-        .pc-cat-info { font-size: 0.68rem; letter-spacing: 0.5px; text-transform: none; color: var(--dash-gold); white-space: nowrap; }
-        .pc-cat-info.manca { color: #e07a6a; }
-        .pc-row {
+        /* ================= RIQUADRI ORO ================= */
+        .box-oro {
+            border: 1px solid rgba(212, 175, 55, 0.25); background: rgba(212, 175, 55, 0.04);
+            border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; font-size: 0.85rem; line-height: 1.5;
+        }
+        .box-oro .titolo-box { color: var(--gold); font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+        .box-oro .riga { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+        .box-oro .muto { color: #888; }
+        .stella { color: var(--gold); margin-right: 4px; }
+
+        /* Consulenza */
+        .consulenza-riga { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+        .consulenza-riga label { color: #eee; cursor: pointer; }
+        .check-oro {
+            appearance: none; width: 24px; height: 24px; flex: none; border: 1px solid var(--gold);
+            border-radius: 50%; cursor: pointer; position: relative; margin: 0;
+        }
+        .check-oro:checked { background: var(--gold); }
+        .check-oro:checked::after {
+            content: '✓'; color: #0d0d0d; font-size: 14px; font-weight: bold;
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        }
+
+        /* ================= PASSO 1: CATEGORIE E SERVIZI ================= */
+        .griglia-categorie { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+        .btn-categoria {
+            background: rgba(255,255,255,0.02); border: 1px solid #333; color: #ccc; border-radius: 12px;
+            padding: 13px 8px; font-size: 0.8rem; cursor: pointer; font-family: inherit; transition: all 0.25s;
+            position: relative;
+        }
+        .btn-categoria.aperta { border-color: var(--gold); color: var(--gold); }
+        .btn-categoria.con-scelta::after {
+            content: '✓'; position: absolute; top: 5px; right: 8px; font-size: 0.7rem; color: var(--gold);
+        }
+
+        .lista-servizi { border-radius: 12px; background: rgba(255,255,255,0.02); overflow: hidden; margin-bottom: 10px; }
+        .riga-servizio {
             display: flex; justify-content: space-between; align-items: center; gap: 12px;
-            padding: 11px 0; border-top: 1px solid var(--dash-border); font-size: 0.9rem;
+            padding: 14px 15px; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer; color: #ddd;
+            font-size: 0.9rem; transition: background 0.25s;
         }
-        .pc-row:first-child { border-top: none; }
-        .pc-step { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-        .pc-sb {
-            width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--dash-gold);
-            background: transparent; color: var(--dash-gold); font-size: 1.1rem; line-height: 1;
-            display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
-        }
-        .pc-sb.piu { background: var(--dash-gold); color: #141210; }
-        .pc-sb:disabled { border-color: var(--dash-border); color: var(--dash-border); background: transparent; cursor: default; }
-        .pc-n { min-width: 18px; text-align: center; color: var(--dash-gold); font-size: 1rem; }
-        .pc-n.zero { color: var(--dash-text-dim); }
-        .pc-row input[type="number"] { display: none; }
-        .pc-descr { display: block; margin-top: 3px; font-size: 0.72rem; line-height: 1.35; color: var(--dash-text-dim); }
+        .riga-servizio:last-child { border-bottom: none; }
+        .riga-servizio:hover { background: rgba(212, 175, 55, 0.04); }
+        .riga-servizio .descr { display: block; color: #777; font-size: 0.75rem; margin-top: 2px; }
 
-        /* ---------- Regola delle pieghe ---------- */
-        .pc-nota-pieghe { font-size: 0.8rem; line-height: 1.55; color: var(--dash-text-dim); border-color: var(--dash-gold); }
-        .pc-nota-pieghe b { color: var(--dash-gold); font-weight: 400; }
-        .pc-stato-pieghe { display: block; margin-top: 8px; font-size: 0.78rem; color: #e07a6a; }
-        .pc-stato-pieghe.ok { color: var(--dash-gold); }
-
-        /* ---------- Riepilogo "Il tuo percorso" ---------- */
-        .pc-riepilogo { margin-top: 14px; }
-        .pc-riepilogo[hidden] { display: none; }
-        .pc-riep-titolo { font-size: 0.68rem; letter-spacing: 1.5px; color: var(--dash-gold); text-transform: uppercase; margin: 0 0 6px; }
-        .pc-riep-riga {
-            display: flex; justify-content: space-between; align-items: center; gap: 12px;
-            padding: 9px 0; border-top: 1px solid var(--dash-border); font-size: 0.86rem; line-height: 1.35;
+        .pallino {
+            width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1px solid var(--gold);
+            display: flex; align-items: center; justify-content: center; font-size: 13px; color: #0d0d0d;
         }
-        .pc-riep-riga:first-child { border-top: none; }
-        .pc-riep-riga[data-cat] { cursor: pointer; }
-        .pc-riep-riga b { color: var(--dash-gold); font-weight: 400; white-space: nowrap; }
-        .pc-riep-piede { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--dash-border); font-size: 0.75rem; color: var(--dash-text-dim); }
-        .pc-riep-piede .ko { color: #e07a6a; }
+        .selezionato .pallino { background: var(--gold); }
+        .selezionato .pallino::after { content: '✓'; font-weight: bold; }
+        .bloccato { cursor: default; }
 
-        /* ---------- Riquadri delle categorie ---------- */
-        .pc-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .pc-catbtn {
-            background: var(--dash-bg-card); border: 1px solid var(--dash-border); color: var(--dash-text);
-            border-radius: 12px; padding: 13px 12px; font-family: inherit; font-size: 0.8rem; cursor: pointer;
-            display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px;
-            text-align: left; min-height: 58px; line-height: 1.3;
-        }
-        .pc-catbtn .pc-cat-info { white-space: normal; }
-        .pc-catbtn.con-scelta { border-color: var(--dash-gold); }
-        .pc-catbtn.piega {
-            grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center;
-            border-color: var(--dash-gold); background: rgba(201, 163, 90, 0.06);
-            letter-spacing: 1.2px; text-transform: uppercase;
-        }
-        .pc-catbtn.piega .pc-cat-info { text-align: right; }
+        .scelti-passo1 { font-size: 0.8rem; color: #aaa; font-style: italic; text-align: center; margin: 12px 0 4px; min-height: 1em; }
 
-        /* ---------- Finestra dei servizi (sale dal basso) ---------- */
+        /* ================= PASSO 2: CARTE ================= */
+        .carta {
+            border: 1px solid #2f2f2f; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px;
+            background: rgba(255,255,255,0.015);
+        }
+        .carta-titolo { color: var(--gold); font-size: 0.95rem; margin: 0; }
+        .carta-frase { color: #888; font-size: 0.78rem; font-style: italic; margin: 3px 0 8px; }
+
+        .opzione {
+            display: flex; gap: 12px; align-items: flex-start; padding: 10px 0;
+            border-top: 1px solid rgba(255,255,255,0.05); cursor: pointer; color: #ddd; font-size: 0.88rem;
+        }
+        .opzione:first-of-type { border-top: none; }
+        .opzione .testo { flex: 1; }
+        .opzione .descr { display: block; color: #777; font-size: 0.75rem; margin-top: 2px; }
+        .opzione .pallino { margin-top: 1px; }
+
+        .etichetta {
+            display: inline-block; font-size: 0.65rem; letter-spacing: 0.5px; border-radius: 10px;
+            padding: 2px 8px; margin: 4px 4px 0 0; white-space: nowrap;
+        }
+        .etichetta-oro { background: rgba(212, 175, 55, 0.14); color: var(--gold); }
+        .etichetta-grigia { background: #1d1d1d; color: #999; }
+
+        .riga-fissa { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: #ddd; font-size: 0.9rem; }
+
+        .nota-oro {
+            font-size: 0.78rem; color: #cbb26a; background: rgba(212, 175, 55, 0.07);
+            border-radius: 10px; padding: 9px 12px; margin-top: 8px; line-height: 1.5;
+        }
+
+        /* Plus */
+        .carta-plus {
+            display: flex; gap: 12px; align-items: center; border: 1px dashed rgba(212, 175, 55, 0.35);
+            border-radius: 14px; padding: 11px 14px; margin-bottom: 10px;
+        }
+        .carta-plus .testo { flex: 1; font-size: 0.85rem; }
+        .carta-plus .testo strong { color: var(--gold); font-weight: 400; }
+        .carta-plus .descr { display: block; color: #888; font-size: 0.75rem; margin-top: 2px; }
+        .btn-plus {
+            background: transparent; border: 1px solid var(--gold); color: var(--gold); border-radius: 10px;
+            padding: 6px 12px; font-size: 0.72rem; cursor: pointer; font-family: inherit; white-space: nowrap;
+        }
+        .btn-plus.aggiunto { background: var(--gold); color: #0d0d0d; }
+
+        .nota-trasparenza { color: #8a8a8a; font-size: 0.75rem; font-style: italic; text-align: center; line-height: 1.6; margin: 20px 6px 4px; }
+
+        /* ================= NAVIGAZIONE TRA PASSI ================= */
+        .barra-passi { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 22px; }
+        .barra-passi.sola { grid-template-columns: 1fr; }
+        .btn-secondario {
+            background: transparent; border: 1px solid #444; color: #aaa; border-radius: 10px; padding: 16px;
+            font-family: inherit; letter-spacing: 2px; font-size: 0.75rem; text-transform: uppercase; cursor: pointer;
+        }
+        .avviso-passo { color: #e0a96d; font-size: 0.8rem; text-align: center; margin-top: 10px; min-height: 1em; }
+
+        /* ================= PASSO 3 ================= */
+        .riepilogo { font-size: 0.85rem; color: #ddd; }
+        .riepilogo .riga { border-bottom: 1px solid rgba(255,255,255,0.04); padding: 7px 0; }
+        .riepilogo .riga:last-child { border-bottom: none; }
+
+        .textarea-luxury {
+            width: 100%; background: rgba(255, 255, 255, 0.03); border: 1px solid #333; border-radius: 12px;
+            color: #eee; padding: 15px; font-family: inherit; font-size: 0.95rem; resize: none;
+            transition: all 0.4s ease; margin-top: 8px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); box-sizing: border-box;
+        }
+        .textarea-luxury:focus { outline: none; border-color: var(--gold); background: rgba(212, 175, 55, 0.05); box-shadow: 0 0 15px rgba(212, 175, 55, 0.1); }
+        .textarea-luxury::placeholder { color: #555; font-style: italic; }
+
+        .input-luxury { background: #111; border: 1px solid #333; color: white; padding: 12px; border-radius: 8px; width: 100%; margin-top: 5px; box-sizing: border-box; }
+        .input-luxury:focus { border-color: var(--gold); outline: none; }
+
+        /* ================= POPUP CONSULENZA ================= */
+        .popup-sfondo {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex;
+            align-items: center; justify-content: center; z-index: 900; padding: 20px;
+        }
+        .popup-box {
+            background: #111; border: 1px solid var(--gold); border-radius: 16px; padding: 22px 20px;
+            max-width: 380px; width: 100%; text-align: center; color: #ddd; font-size: 0.9rem; line-height: 1.6;
+        }
+        .popup-box .popup-titolo { color: var(--gold); letter-spacing: 2px; font-size: 0.75rem; text-transform: uppercase; margin-bottom: 10px; }
+        .popup-box .popup-pulsanti { display: grid; gap: 10px; margin-top: 18px; }
+
+        /* ================= FINESTRA SERVIZI DELLA CATEGORIA (sale dal basso) ================= */
         .foglio-sfondo {
             position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 950;
             display: flex; align-items: flex-end; justify-content: center;
         }
-        .foglio-sfondo[hidden] { display: none; }
         .foglio {
-            background: #1a1612; border: 1px solid var(--dash-gold); border-bottom: none;
+            background: #111; border: 1px solid rgba(212, 175, 55, 0.35); border-bottom: none;
             border-radius: 18px 18px 0 0; width: 100%; max-width: 520px; max-height: 82vh;
             display: flex; flex-direction: column; animation: foglioSu 0.25s ease;
-            padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; color: var(--dash-text);
+            padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box;
         }
         @keyframes foglioSu { from { transform: translateY(100%); } to { transform: none; } }
         .foglio-testa {
             display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
-            padding: 18px 18px 12px; border-bottom: 1px solid var(--dash-border);
+            padding: 18px 18px 12px; border-bottom: 1px solid rgba(255,255,255,0.06);
         }
-        .foglio-titolo { color: var(--dash-gold); font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase; margin: 0; }
-        .foglio-sotto { color: var(--dash-text-dim); font-size: 0.78rem; font-style: italic; margin: 4px 0 0; }
-        .foglio-chiudi { background: none; border: 0; color: var(--dash-text-dim); font-size: 1.7rem; line-height: 1; cursor: pointer; padding: 0 4px; }
-        .foglio-corpo { overflow-y: auto; flex: 1; padding: 4px 18px; -webkit-overflow-scrolling: touch; }
-        .foglio-piede { padding: 12px 16px 16px; border-top: 1px solid var(--dash-border); }
-        .pc-conferma {
-            width: 100%; background: var(--dash-gold); color: #141210; border: none; border-radius: 22px;
-            padding: 14px; font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase;
-            font-weight: 600; cursor: pointer; font-family: inherit;
-        }
+        .foglio-titolo { color: var(--gold); font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase; margin: 0; }
+        .foglio-sotto { color: #888; font-size: 0.78rem; font-style: italic; margin: 4px 0 0; }
+        .foglio-chiudi { background: none; border: 0; color: #aaa; font-size: 1.7rem; line-height: 1; cursor: pointer; padding: 0 4px; }
+        .foglio-corpo { overflow-y: auto; flex: 1; padding: 6px 10px; -webkit-overflow-scrolling: touch; }
+        .foglio .lista-servizi { margin-bottom: 0; }
+        .foglio-piede { padding: 12px 16px 16px; border-top: 1px solid rgba(255,255,255,0.06); }
         body.foglio-aperto { overflow: hidden; }
 
-        .pc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .pc-field label { display: block; font-size: 0.68rem; color: var(--dash-text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
-        .pc-input {
-            width: 100%; box-sizing: border-box; background: #0f0d0b; border: 1px solid var(--dash-border);
-            color: var(--dash-text); padding: 11px; border-radius: 10px; font-family: inherit; font-size: 0.9rem;
+        /* ================= PULSANTI COERENTI IN TUTTI I PASSI ================= */
+        button.main-btn {
+            background: var(--gold) !important; color: #0d0d0d !important;
+            border: 1px solid var(--gold) !important; border-radius: 10px !important;
+            font-family: inherit; font-weight: 600 !important; font-size: 0.78rem !important;
+            letter-spacing: 3px !important; text-transform: uppercase;
+            padding: 16px !important; cursor: pointer; box-shadow: none !important;
         }
-        .pc-input:focus { border-color: var(--dash-gold); outline: none; }
-        textarea.pc-input { resize: none; margin-top: 10px; }
-        .pc-validita { font-size: 0.78rem; color: var(--dash-text-dim); margin: 12px 2px 0; }
-        .pc-validita b { color: var(--dash-gold); font-weight: 400; }
+        button.main-btn:hover { filter: brightness(1.08); }
+        button.main-btn:disabled { opacity: 0.6; cursor: default; }
+        .barra-passi .btn-secondario { padding: 16px !important; font-size: 0.75rem !important; }
 
-        .pc-bar {
-            position: fixed; left: 0; right: 0; z-index: 44;
-            bottom: calc(62px + env(safe-area-inset-bottom, 0px));
-            background: #1a1612; border-top: 1px solid var(--dash-gold);
-            padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        /* ================= RIQUADRI DELLE CATEGORIE COME IN "CREA IL TUO PERCORSO" ================= */
+        /* (lo stile generale del sito rende bianchi i pulsanti: qui li riportiamo scuri e oro) */
+        .btn-categoria {
+            background: rgba(201, 163, 90, 0.06) !important; color: #e8e2d6 !important;
+            border: 1px solid rgba(201, 163, 90, 0.45) !important; border-radius: 12px !important;
+            padding: 15px 10px !important; font-size: 0.82rem !important; font-weight: 400 !important;
+            letter-spacing: 0.5px !important; text-transform: none !important; box-shadow: none !important;
         }
-        .pc-bar-text { font-size: 0.78rem; line-height: 1.35; }
-        .pc-bar-text .ok { color: var(--dash-gold); }
-        .pc-bar-text .ko { color: #e07a6a; }
-        #btnRichiedi {
-            background: var(--dash-gold); color: #141210; border: none; border-radius: 22px;
-            padding: 11px 18px; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase;
-            font-weight: 600; cursor: pointer; white-space: nowrap; font-family: inherit;
-        }
-        #btnRichiedi:disabled { opacity: 0.45; cursor: default; }
+        .btn-categoria.aperta,
+        .btn-categoria.con-scelta { border-color: var(--gold) !important; color: var(--gold) !important; background: rgba(201, 163, 90, 0.12) !important; }
+
+        .legenda-bio { font-size: 0.78rem; color: #9a9384; font-style: italic; margin: -6px 0 14px; }
+
+        /* Altri pulsanti secondari: mai bianchi */
+        .btn-secondario { background: transparent !important; color: #aaa !important; border: 1px solid #444 !important; }
+        .btn-plus { background: transparent !important; color: var(--gold) !important; border: 1px solid var(--gold) !important; }
+        .btn-plus.aggiunto { background: var(--gold) !important; color: #0d0d0d !important; }
+        .foglio-chiudi { background: none !important; border: 0 !important; color: #aaa !important; box-shadow: none !important; }
     </style>
 </head>
-<body>
+<body class="dark-page">
 
-<header class="pg-top">
-    <a href="index.html" class="pg-back" aria-label="Torna alla home">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-    </a>
-    <img src="logo oro2_063930.png" alt="Enjoy Bio Hair Spa" class="pg-logo">
-    <span style="width:44px;"></span>
-</header>
+<div class="form-container">
+    <nav class="top-nav" style="position: relative; padding: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+<a href="index.html" class="btn-back">← Indietro</a>        <div id="welcome-user-top" style="font-size: 0.7rem; color: var(--gold); text-transform: uppercase; letter-spacing: 1px;"></div>
+    </nav>
 
-<main class="pg-main">
-    <h1 class="pg-title">Crea il tuo percorso</h1>
-    <p class="pg-sub">Scegli i servizi e quante volte li desideri.<br>Prezzi e dettagli li definiamo insieme in consulenza.</p>
-    <p id="welcome-user" style="display:none;"></p>
+    <h1 class="page-title" style="margin-top: 10px; margin-bottom: 10px; font-weight: 200; letter-spacing: 6px;">PRENOTAZIONE</h1>
+    <p id="welcome-user" style="text-align: center; color: var(--gold); font-style: italic; margin-bottom: 18px; font-size: 0.9rem;"></p>
 
-    <a href="pacchetti.html" class="pg-card pc-pacchetti">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
-        <span>Preferisci un percorso già pronto?<small>Guarda i nostri pacchetti</small></span>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-    </a>
+    <div class="stepper" id="stepper">
+        <span data-passo="1" class="attivo">1 Servizio</span>
+        <span data-passo="2">2 Rituale</span>
+        <span data-passo="3">3 Quando</span>
+    </div>
 
-    <form id="percorsiForm">
+    <form id="prenotazioneForm" novalidate>
 
-        <label class="pg-card pc-consulenza" for="consulenza">
-            <span>Consulenza sensoriale<small>Analisi personalizzata di cute e capelli</small></span>
-            <span class="pc-switch">
-                <input type="checkbox" id="consulenza" name="consulenza">
-                <i></i>
-            </span>
-        </label>
+        <!-- ===================== PASSO 1: CHE SERVIZIO VUOI FARE ===================== -->
+        <section id="passo1">
 
-        <p class="pg-label">Componi il tuo rituale</p>
-        <!-- Regola delle pieghe, valida per tutte le categorie di piega insieme (aggiornata dal JS) -->
-        <div class="pg-card pc-nota-pieghe">
-            Il tuo percorso comprende almeno <b>2 pieghe</b>, una per ogni visita: puoi sceglierle anche di tipo diverso, per esempio una classica e una wellness.
-            <span id="pcStatoPieghe" class="pc-stato-pieghe"></span>
-        </div>
-        <!-- Riquadri delle categorie: il tocco apre la finestra con i servizi -->
-        <div id="servizi-extra-container" class="pc-cats">
-            <p style="grid-column: 1 / -1; color: var(--dash-text-dim); text-align: center; font-size: 0.8rem;">Preparazione servizi...</p>
-        </div>
-
-        <!-- Riepilogo dettagliato delle scelte (lo riempie percorsi.js, nascosto finché non c'è nulla) -->
-        <div id="pcRiepilogo" class="pg-card pc-riepilogo" hidden>
-            <p class="pc-riep-titolo">Il tuo percorso</p>
-            <div id="pcRiepRighe"></div>
-            <p id="pcRiepPiede" class="pc-riep-piede"></p>
-        </div>
-
-        <p class="pg-label">Quando vuoi iniziare</p>
-        <div class="pg-card">
-            <div class="pc-grid">
-                <div class="pc-field">
-                    <label for="data">Data di inizio</label>
-                    <input type="date" id="data" name="data" class="pc-input" required>
+            <!-- Consulenza: invito per tutte, già selezionata per chi non ha mai prenotato (gestito dal JS) -->
+            <div class="box-oro" id="boxConsulenza">
+                <div class="titolo-box" id="consulenzaTitolo">✦ Il primo passo</div>
+                <div class="muto" id="consulenzaTesto">
+                    Con la consulenza analizziamo insieme cute e capelli e scegliamo i servizi davvero adatti a te.
                 </div>
-                <div class="pc-field">
-                    <label for="orario">Orario preferito</label>
-                    <input type="time" id="orario" name="orario" class="pc-input" required>
+            <div id="consulenzaOpzioni" style="margin-top: 8px;"></div>
+            </div>
+            <!-- Solo per chi ha un percorso attivo (riempito dal JS) -->
+            <div class="box-oro passo-nascosto" id="bloccoPercorso">
+                <div class="titolo-box">Nel tuo percorso</div>
+                <div id="bloccoPercorsoRighe"></div>
+            </div>
+
+            <h2 class="titolo-passo">Che servizio desideri fare?</h2>
+            <p class="legenda-bio">Le categorie con la 🌿 indicano i servizi biologici.</p>
+
+            <div class="griglia-categorie" id="griglia-categorie">
+                <p style="grid-column: 1 / -1; color: var(--gold); opacity: 0.6; text-align: center; font-size: 0.85rem; font-style: italic; padding: 16px;">
+                    Componendo il tuo rituale di bellezza...
+                </p>
+            </div>
+
+            <!-- La lista dei servizi della categoria ora si apre nella finestra "foglioServizi" in fondo alla pagina -->
+
+            <p class="scelti-passo1" id="sceltiPasso1"></p>
+
+            <div class="barra-passi sola">
+                <button type="button" class="main-btn" id="btnAvanti1" style="width: 100%; padding: 16px; letter-spacing: 3px; text-transform: uppercase;">Avanti</button>
+            </div>
+            <p class="avviso-passo" id="avvisoPasso1"></p>
+        </section>
+
+        <!-- ===================== PASSO 2: COMPLETA IL TUO RITUALE ===================== -->
+        <section id="passo2" class="passo-nascosto">
+            <h2 class="titolo-passo">Completa il tuo rituale</h2>
+
+            <div id="carteRituale"></div>
+
+            <div id="zonaPlus" class="passo-nascosto">
+                <p class="etichetta-sezione">Un tocco in più</p>
+                <div id="cartePlus"></div>
+            </div>
+
+            <p class="nota-trasparenza">
+                ✦ Per la massima trasparenza, prezzi, caratteristiche dei servizi e tutte le informazioni utili
+                ti verranno comunicati in consulenza, in base ai tuoi capelli e ai tuoi desideri.
+            </p>
+
+            <div class="barra-passi">
+                <button type="button" class="btn-secondario" id="btnIndietro2">Indietro</button>
+                <button type="button" class="main-btn" id="btnAvanti2" style="width: 100%; padding: 16px; letter-spacing: 3px; text-transform: uppercase;">Scegli quando</button>
+            </div>
+            <p class="avviso-passo" id="avvisoPasso2"></p>
+        </section>
+
+        <!-- ===================== PASSO 3: QUANDO TI ASPETTIAMO ===================== -->
+        <section id="passo3" class="passo-nascosto">
+            <h2 class="titolo-passo">Quando ti aspettiamo?</h2>
+
+            <div class="box-oro">
+                <div class="titolo-box">Il tuo rituale</div>
+                <div class="riepilogo" id="riepilogo"></div>
+            </div>
+
+            <p class="section-label" style="margin-top: 25px; font-size: 0.7rem; letter-spacing: 2px; text-align: center;">DATA E ORA</p>
+            <div class="input-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+                <div>
+                    <label style="color: #666; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1px;">Giorno</label>
+                    <input type="date" id="data" name="data" class="input-luxury" required>
+                </div>
+                <div>
+                    <label style="color: #666; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1px;">Orario</label>
+                    <input type="time" id="orario" name="orario" class="input-luxury" required>
                 </div>
             </div>
-            <textarea id="note" name="note" class="pc-input" rows="3"
-                      placeholder="Note e desideri particolari..."></textarea>
-            <p id="validitaInfo" class="pc-validita">Minimo 2 pieghe · validità del percorso: <b>30 giorni</b> dall'attivazione</p>
-        </div>
+
+            <div class="note-container" style="margin-top: 30px;">
+                <label style="color: #666; font-size: 0.7rem; text-transform: uppercase; margin-left: 5px; letter-spacing: 1px;">Note e Desideri Particolari</label>
+                <textarea id="note" name="note" class="textarea-luxury"
+                          placeholder="Raccontaci come possiamo rendere la tua esperienza indimenticabile..." rows="4"></textarea>
+            </div>
+
+            <div class="barra-passi">
+                <button type="button" class="btn-secondario" id="btnIndietro3">Indietro</button>
+                <button type="submit" id="btnPrenota" class="main-btn" style="width: 100%;">
+                    INVIA LA RICHIESTA
+                </button>
+            </div>
+            <p id="bookingMessage" class="auth-message" style="text-align: center; margin-top: 20px; font-size: 0.8rem; letter-spacing: 1px; color: var(--gold);"></p>
+        </section>
     </form>
+</div>
 
-    <!-- Qui restano, nascoste, le liste dei servizi delle categorie quando la finestra è chiusa -->
-    <div id="pc-deposito" hidden></div>
-</main>
-
-<div class="pc-bar">
-    <div class="pc-bar-text">
-        <div id="riepilogoTesto">Scegli almeno 2 pieghe</div>
-        <div id="percorsoMessage" style="font-size:0.72rem;"></div>
+<!-- ===================== POPUP: TOGLIERE LA CONSULENZA ===================== -->
+<div class="popup-sfondo passo-nascosto" id="popupConsulenza">
+    <div class="popup-box">
+        <div class="popup-titolo">✦ La consulenza</div>
+        <p style="margin: 0;">
+            La consulenza è il primo passo per un risultato su misura per te: analizziamo insieme cute e capelli
+            e scegliamo i servizi davvero adatti. Vuoi davvero proseguire senza?
+        </p>
+        <div class="popup-pulsanti">
+            <button type="button" class="main-btn" id="btnTengoConsulenza" style="width: 100%; padding: 14px; letter-spacing: 2px;">Tengo la consulenza</button>
+            <button type="button" class="btn-secondario" id="btnSenzaConsulenza">Prosegui senza</button>
+        </div>
     </div>
-    <button type="submit" id="btnRichiedi" form="percorsiForm">Invia richiesta</button>
 </div>
 
 <!-- ===================== FINESTRA: SERVIZI DELLA CATEGORIA ===================== -->
-<div class="foglio-sfondo" id="foglioServizi" hidden>
+<div class="foglio-sfondo passo-nascosto" id="foglioServizi">
     <div class="foglio" role="dialog" aria-modal="true" aria-labelledby="foglioTitolo">
         <div class="foglio-testa">
             <div>
                 <p class="foglio-titolo" id="foglioTitolo"></p>
-                <p class="foglio-sotto">Scegli i servizi e quante volte li desideri</p>
+                <p class="foglio-sotto">Scegli il servizio che desideri</p>
             </div>
             <button type="button" class="foglio-chiudi" id="btnChiudiFoglio" aria-label="Chiudi">&times;</button>
         </div>
-        <div class="foglio-corpo" id="foglioCorpo"></div>
+        <div class="foglio-corpo">
+            <div class="lista-servizi" id="lista-servizi"></div>
+        </div>
         <div class="foglio-piede">
-            <button type="button" class="pc-conferma" id="btnConfermaFoglio">Conferma</button>
+            <button type="button" class="main-btn" id="btnConfermaFoglio" style="width: 100%; padding: 15px; letter-spacing: 3px; text-transform: uppercase;">Conferma scelta</button>
         </div>
     </div>
 </div>
 
+<!-- ===================== POPUP SLOT PREMI ===================== -->
+<div class="slot-overlay nascosto" id="slotOverlay">
+    <div class="slot-popup">
+        <p class="slot-titolo">Hai sbloccato un giro fortunato</p>
+        <p class="slot-sottotitolo">Gira e scopri il tuo premio esclusivo</p>
+
+        <div class="slot-rulli-container">
+            <div class="slot-rullo-finestra"><div id="rullo1"></div></div>
+            <div class="slot-rullo-finestra"><div id="rullo2"></div></div>
+            <div class="slot-rullo-finestra"><div id="rullo3"></div></div>
+        </div>
+
+        <p class="slot-risultato nascosto" id="slotRisultato"></p>
+
+        <div class="slot-pulsanti">
+            <button class="slot-btn slot-btn-principale" id="btnGira">GIRA</button>
+        </div>
+
+        <div class="slot-conferma-container nascosto" id="slotConferma"></div>
+    </div>
+</div>
+<!-- ================= FINE POPUP SLOT PREMI ================= -->
+
 <script src="config.js"></script>
-<script src="percorsi.js"></script>
+<script src="slot-icone.js"></script>
+<script src="slot-icone-ricco.js"></script>
+<script src="slot-motore.js"></script>
+<script src="slot-paniere.js"></script>
+<script src="slot-integrazione.js"></script>
+<script src="prenotazione.js"></script>
 <script src="bottom-nav.js"></script>
 <script src="tour-passi.js"></script>
 <script src="tour.js"></script>

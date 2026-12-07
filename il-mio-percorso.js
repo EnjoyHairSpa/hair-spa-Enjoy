@@ -415,35 +415,61 @@ function renderizzaVuoto(richieste, haProposta, haAttivo) {
 // 4. Scheda "Completati" (percorsi conclusi: completati e scaduti)
 // ---------------------------------------------------------------
 
+// Ogni percorso chiuso compare UNA volta sola.
+// Lo storico (scritto dal gestionale) e il percorso chiuso si abbinano così:
+//   1) stessa data di inizio, 2) stesso nome, 3) i rimasti in ordine (il più vecchio con il più vecchio).
+// Nome e riepilogo si prendono dal percorso (più affidabili); dallo storico la data di chiusura.
+// Le righe di storico senza percorso (percorsi ormai cancellati) si mostrano da sole.
 function renderizzaCompletati(storico, chiusi) {
     const container = document.getElementById('storico-percorsi-container');
 
-    // Percorsi chiusi letti da 'percorsi', per nome e riepilogo
-    const percorsoPerGiorno = new Map();
-    chiusi.forEach(x => percorsoPerGiorno.set(giornoChiave(x.p.data_inizio), x));
+    const liberi = [...chiusi];
+    const prendi = (condizione) => {
+        const i = liberi.findIndex(condizione);
+        return i >= 0 ? liberi.splice(i, 1)[0] : null;
+    };
 
-    const giorniInStorico = new Set(storico.map(s => giornoChiave(s.data_inizio)));
-
-    // Righe vere dello storico (hanno il riepilogo e la data di chiusura)
-    const righe = storico.map(s => {
-        const collegato = percorsoPerGiorno.get(giornoChiave(s.data_inizio));
+    function rigaAbbinata(x, s) {
         return {
-            nome: collegato?.p.nome_percorso || s.nome_percorso || 'Percorso',
+            nome: x.p.nome_percorso || s.nome_percorso || 'Percorso',
+            esito: x.stato || s.esito,
+            fine: s.data_fine || x.p.data_scadenza,
+            riepilogo: riepilogoServizi(x.p.percorsi_servizi) || s.riepilogo_servizi || ''
+        };
+    }
+
+    const righe = [];
+    const daAbbinare = [];
+
+    // 1) e 2): stessa data di inizio, oppure stesso nome
+    [...storico]
+        .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))
+        .forEach(s => {
+            const x = prendi(c => giornoChiave(c.p.data_inizio) === giornoChiave(s.data_inizio))
+                   || prendi(c => (c.p.nome_percorso || '') !== '' && c.p.nome_percorso === s.nome_percorso);
+            if (x) righe.push(rigaAbbinata(x, s));
+            else daAbbinare.push(s);
+        });
+
+    // 3) i rimasti in ordine di chiusura
+    liberi.sort((a, b) => String(giornoChiave(a.p.data_scadenza)).localeCompare(String(giornoChiave(b.p.data_scadenza))));
+    daAbbinare.forEach(s => {
+        const x = liberi.length ? liberi.shift() : null;
+        righe.push(x ? rigaAbbinata(x, s) : {
+            nome: s.nome_percorso || 'Percorso',
             esito: s.esito,
             fine: s.data_fine,
             riepilogo: s.riepilogo_servizi || ''
-        };
+        });
     });
 
     // Percorsi chiusi che non hanno (ancora) la riga di storico
-    chiusi
-        .filter(x => !giorniInStorico.has(giornoChiave(x.p.data_inizio)))
-        .forEach(x => righe.push({
-            nome: x.p.nome_percorso || 'Percorso',
-            esito: x.stato,
-            fine: x.p.data_scadenza,
-            riepilogo: riepilogoServizi(x.p.percorsi_servizi)
-        }));
+    liberi.forEach(x => righe.push({
+        nome: x.p.nome_percorso || 'Percorso',
+        esito: x.stato,
+        fine: x.p.data_scadenza,
+        riepilogo: riepilogoServizi(x.p.percorsi_servizi)
+    }));
 
     if (righe.length === 0) {
         container.innerHTML = '<div class="empty-state">Nessun percorso concluso.</div>';
@@ -465,7 +491,6 @@ function renderizzaCompletati(storico, chiusi) {
         `;
     }).join('');
 }
-
 // ---------------------------------------------------------------
 // 5. Scheda "Le mie richieste"
 // ---------------------------------------------------------------

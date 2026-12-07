@@ -71,9 +71,11 @@ function eCategoriaPiega(cat) {
 // Le liste dei servizi (con le caselle nascoste usate da validazione e invio) vivono nel "deposito"
 // e vengono spostate nella finestra quando la cliente tocca una categoria.
 let listaInFinestra = null;
+let foglioApertoAlle = 0;   // momento dell'apertura: lo sfondo non chiude nei primi istanti
 
 function apriFoglio(cat, lista) {
     if (listaInFinestra) chiudiFoglio();
+    foglioApertoAlle = Date.now();
     document.getElementById('foglioTitolo').textContent = cat;
     const corpo = document.getElementById('foglioCorpo');
     corpo.appendChild(lista);
@@ -81,6 +83,15 @@ function apriFoglio(cat, lista) {
     listaInFinestra = lista;
     document.getElementById('foglioServizi').hidden = false;
     document.body.classList.add('foglio-aperto');
+}
+
+// "Respiro" dorato del riepilogo: si accende e si spegne una volta
+function respiraRiepilogo() {
+    const box = document.getElementById('pcRiepilogo');
+    if (!box || box.hidden) return;
+    box.classList.remove('respiro');
+    void box.offsetWidth;            // riavvia l'animazione
+    box.classList.add('respiro');
 }
 
 function chiudiFoglio() {
@@ -115,10 +126,93 @@ document.addEventListener('DOMContentLoaded', async () => {
     btnRichiedi.disabled = true;
 
     // --- CHIUSURA DELLA FINESTRA: Conferma, ✕, tocco fuori, tasto Esc ---
-    document.getElementById('btnConfermaFoglio').addEventListener('click', chiudiFoglio);
+    // Conferma: chiude la finestra della categoria e fa salire la finestra del riepilogo
+    document.getElementById('btnConfermaFoglio').addEventListener('click', () => {
+        chiudiFoglio();
+        apriFoglioRiepilogo();
+    });
+
+    // ---------- Finestra del riepilogo ----------
+    const foglioRiep = document.getElementById('foglioRiepilogo');
+    let riepApertoAlle = 0;
+
+    function apriFoglioRiepilogo() {
+        const box = document.getElementById('pcRiepilogo');
+        if (!box || box.hidden) return;            // niente di scelto: niente riepilogo
+
+        // Stesse righe e stesso piede del riquadro nella pagina (già aggiornati)
+        document.getElementById('riepFoglioRighe').innerHTML = document.getElementById('pcRiepRighe').innerHTML;
+        document.getElementById('riepFoglioPiede').innerHTML = document.getElementById('pcRiepPiede').innerHTML;
+
+        let pieghe = 0;
+        document.querySelectorAll('.qty-piega').forEach(i => pieghe += parseInt(i.value) || 0);
+        const mancano = MINIMO_PIEGHE - pieghe;
+        const msgEl = document.getElementById('riepFoglioMsg');
+        const linkData = document.getElementById('btnScegliData');
+
+        if (mancano > 0) {
+            msgEl.className = 'pc-riep-msg manca';
+            msgEl.textContent = mancano === 1 ? 'Ancora 1 piega da scegliere' : `Ancora ${mancano} pieghe da scegliere`;
+            linkData.hidden = true;
+        } else {
+            msgEl.className = 'pc-riep-msg';
+            msgEl.innerHTML = '<em>Il tuo percorso sta prendendo forma.</em>' +
+                'Aggiungi i trattamenti che lo rendono davvero tuo: è nei dettagli che il risultato diventa speciale. ' +
+                'Oppure, se è già come lo desideri, scegli quando iniziare.';
+            linkData.hidden = false;
+        }
+
+        riepApertoAlle = Date.now();
+        foglioRiep.hidden = false;
+        document.body.classList.add('foglio-aperto');
+    }
+
+    function chiudiFoglioRiepilogo() {
+        foglioRiep.hidden = true;
+        document.body.classList.remove('foglio-aperto');
+        respiraRiepilogo();
+    }
+
+    document.getElementById('btnArricchisci').addEventListener('click', () => {
+        chiudiFoglioRiepilogo();
+        document.getElementById('servizi-extra-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    document.getElementById('btnChiudiRiep').addEventListener('click', chiudiFoglioRiepilogo);
+    document.getElementById('btnScegliData').addEventListener('click', () => {
+        chiudiFoglioRiepilogo();
+        document.getElementById('data').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    // Tocco su una riga del riepilogo nella finestra: apre la sua categoria per correggere
+    document.getElementById('riepFoglioRighe').addEventListener('click', e => {
+        const riga = e.target.closest('[data-cat]');
+        if (riga && listePerCategoria[riga.dataset.cat]) {
+            foglioRiep.hidden = true;
+            apriFoglio(riga.dataset.cat, listePerCategoria[riga.dataset.cat]);
+        }
+    });
+    // Tocco fuori: chiude (solo se il tocco inizia e finisce sullo sfondo, non subito dopo l'apertura)
+    let toccoSfondoRiep = false;
+    foglioRiep.addEventListener('pointerdown', e => { toccoSfondoRiep = (e.target === foglioRiep); });
+    foglioRiep.addEventListener('click', e => {
+        const appenaAperto = Date.now() - riepApertoAlle < 500;
+        if (e.target === foglioRiep && toccoSfondoRiep && !appenaAperto) chiudiFoglioRiepilogo();
+        toccoSfondoRiep = false;
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !foglioRiep.hidden) chiudiFoglioRiepilogo();
+    });
     document.getElementById('btnChiudiFoglio').addEventListener('click', chiudiFoglio);
-    document.getElementById('foglioServizi').addEventListener('click', e => {
-        if (e.target.id === 'foglioServizi') chiudiFoglio();
+    // Tocco sullo sfondo scuro: chiude solo se il tocco INIZIA e FINISCE sullo sfondo
+    // e non subito dopo l'apertura (evita che il primo "+" chiuda la finestra mentre sale)
+    let toccoIniziatoSulloSfondo = false;
+    const sfondo = document.getElementById('foglioServizi');
+    sfondo.addEventListener('pointerdown', e => {
+        toccoIniziatoSulloSfondo = (e.target === sfondo);
+    });
+    sfondo.addEventListener('click', e => {
+        const appenaAperto = Date.now() - foglioApertoAlle < 500;
+        if (e.target === sfondo && toccoIniziatoSulloSfondo && !appenaAperto) chiudiFoglio();
+        toccoIniziatoSulloSfondo = false;
     });
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && listaInFinestra) chiudiFoglio();
@@ -349,7 +443,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (e.target && e.target.name === 'servizio-qty') validaPercorso();
     });
     // La consulenza compare anche nel riepilogo
-    document.getElementById('consulenza')?.addEventListener('change', validaPercorso);
+    document.getElementById('consulenza')?.addEventListener('change', () => { validaPercorso(); respiraRiepilogo(); });
     // Tocco su una riga del riepilogo: riapre la finestra di quella categoria per correggere
     document.getElementById('pcRiepRighe')?.addEventListener('click', e => {
         const riga = e.target.closest('[data-cat]');

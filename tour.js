@@ -13,6 +13,7 @@
 //
 // Voce di Joyce: file mp3 nella cartella audio-tour/, nominati <nome-tour>-<numero passo>.mp3
 // (il numero è la posizione del passo nella lista di tour-passi.js, contando da 1, anche se qualche passo viene saltato).
+// Se un passo ha il campo audio (es. audio: 'dashboard-4'), si usa quel nome: serve quando si toglie o sposta un passo.
 // Pulsante "Ascolta Joyce" nella scheda: la scelta resta salvata (enjoyTourVoce). Se un file manca, il tour va avanti in silenzio.
 
 (function () {
@@ -41,7 +42,7 @@
         if (!voceAttiva() || !attivo) return;
         const p = passi[indice];
         if (!p || !p.numero) return;
-        const a = new Audio(CARTELLA_AUDIO + nomeTour + '-' + p.numero + '.mp3');
+        const a = new Audio(CARTELLA_AUDIO + (p.audio || (nomeTour + '-' + p.numero)) + '.mp3');
         audio = a;
         a.addEventListener('error', () => { if (audio === a) audio = null; });
         const prova = a.play();

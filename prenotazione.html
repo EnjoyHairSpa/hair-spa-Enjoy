@@ -188,6 +188,37 @@
         .foglio .lista-servizi { margin-bottom: 0; }
         .foglio-piede { padding: 12px 16px 16px; border-top: 1px solid rgba(255,255,255,0.06); }
         body.foglio-aperto { overflow: hidden; }
+
+        /* ================= PULSANTI COERENTI IN TUTTI I PASSI ================= */
+        button.main-btn {
+            background: var(--gold) !important; color: #0d0d0d !important;
+            border: 1px solid var(--gold) !important; border-radius: 10px !important;
+            font-family: inherit; font-weight: 600 !important; font-size: 0.78rem !important;
+            letter-spacing: 3px !important; text-transform: uppercase;
+            padding: 16px !important; cursor: pointer; box-shadow: none !important;
+        }
+        button.main-btn:hover { filter: brightness(1.08); }
+        button.main-btn:disabled { opacity: 0.6; cursor: default; }
+        .barra-passi .btn-secondario { padding: 16px !important; font-size: 0.75rem !important; }
+
+        /* ================= RIQUADRI DELLE CATEGORIE COME IN "CREA IL TUO PERCORSO" ================= */
+        /* (lo stile generale del sito rende bianchi i pulsanti: qui li riportiamo scuri e oro) */
+        .btn-categoria {
+            background: rgba(201, 163, 90, 0.06) !important; color: #e8e2d6 !important;
+            border: 1px solid rgba(201, 163, 90, 0.45) !important; border-radius: 12px !important;
+            padding: 15px 10px !important; font-size: 0.82rem !important; font-weight: 400 !important;
+            letter-spacing: 0.5px !important; text-transform: none !important; box-shadow: none !important;
+        }
+        .btn-categoria.aperta,
+        .btn-categoria.con-scelta { border-color: var(--gold) !important; color: var(--gold) !important; background: rgba(201, 163, 90, 0.12) !important; }
+
+        .legenda-bio { font-size: 0.78rem; color: #9a9384; font-style: italic; margin: -6px 0 14px; }
+
+        /* Altri pulsanti secondari: mai bianchi */
+        .btn-secondario { background: transparent !important; color: #aaa !important; border: 1px solid #444 !important; }
+        .btn-plus { background: transparent !important; color: var(--gold) !important; border: 1px solid var(--gold) !important; }
+        .btn-plus.aggiunto { background: var(--gold) !important; color: #0d0d0d !important; }
+        .foglio-chiudi { background: none !important; border: 0 !important; color: #aaa !important; box-shadow: none !important; }
     </style>
 </head>
 <body class="dark-page">
@@ -226,6 +257,7 @@
             </div>
 
             <h2 class="titolo-passo">Che servizio desideri fare?</h2>
+            <p class="legenda-bio">Le categorie con la 🌿 indicano i servizi biologici.</p>
 
             <div class="griglia-categorie" id="griglia-categorie">
                 <p style="grid-column: 1 / -1; color: var(--gold); opacity: 0.6; text-align: center; font-size: 0.85rem; font-style: italic; padding: 16px;">
@@ -295,7 +327,7 @@
 
             <div class="barra-passi">
                 <button type="button" class="btn-secondario" id="btnIndietro3">Indietro</button>
-                <button type="submit" id="btnPrenota" class="main-btn" style="width: 100%; padding: 18px; letter-spacing: 3px; font-weight: bold; text-transform: uppercase;">
+                <button type="submit" id="btnPrenota" class="main-btn" style="width: 100%;">
                     INVIA LA RICHIESTA
                 </button>
             </div>

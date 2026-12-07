@@ -335,7 +335,10 @@ function aggiornaScelti1() {
 }
 
 // ---------- Finestra dei servizi della categoria (sale dal basso) ----------
+let foglioApertoAlle = 0;   // momento dell'apertura: lo sfondo non chiude nei primi istanti
+
 function apriFoglio(cat) {
+    foglioApertoAlle = Date.now();
     document.getElementById('foglioTitolo').textContent = cat;
     document.getElementById('foglioServizi').classList.remove('passo-nascosto');
     document.body.classList.add('foglio-aperto');
@@ -721,8 +724,17 @@ function collegaEventi() {
     // Chiusura della finestra: Conferma scelta, ✕, tocco fuori, tasto Esc
     document.getElementById('btnConfermaFoglio').addEventListener('click', chiudiFoglio);
     document.getElementById('btnChiudiFoglio').addEventListener('click', chiudiFoglio);
-    document.getElementById('foglioServizi').addEventListener('click', e => {
-        if (e.target.id === 'foglioServizi') chiudiFoglio();
+    // Tocco sullo sfondo scuro: chiude solo se il tocco INIZIA e FINISCE sullo sfondo
+    // e non subito dopo l'apertura (evita che il primo tocco sul telefono chiuda la finestra)
+    let toccoIniziatoSulloSfondo = false;
+    const sfondo = document.getElementById('foglioServizi');
+    sfondo.addEventListener('pointerdown', e => {
+        toccoIniziatoSulloSfondo = (e.target === sfondo);
+    });
+    sfondo.addEventListener('click', e => {
+        const appenaAperto = Date.now() - foglioApertoAlle < 500;
+        if (e.target === sfondo && toccoIniziatoSulloSfondo && !appenaAperto) chiudiFoglio();
+        toccoIniziatoSulloSfondo = false;
     });
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && !document.getElementById('foglioServizi').classList.contains('passo-nascosto')) chiudiFoglio();

@@ -29,7 +29,7 @@ window.ENJOY_TOUR_PAGINE = {
     'percorsi.html': {
         tour: ['crea-percorso'],
         pulsante: true,
-        attendi: ['#foglioServizi']
+        attendi: ['#foglioServizi', '#foglioRiepilogo']
     },
     'pacchetti.html': {
         tour: ['pacchetti-lista', 'pacchetti-dettaglio'],
@@ -50,7 +50,7 @@ window.ENJOY_TOUR_PASSI = {
             {
                 target: null,
                 titolo: 'Benvenuta in Enjoy',
-                testo: 'Ti mostro in un minuto come usare l’app. Tocca Avanti.'
+                testo: 'Sono Joyce e ti accompagno alla scoperta della tua app: in un minuto ti mostro tutto. Tocca Avanti.'
             },
             {
                 target: '#dashSetup',
@@ -58,27 +58,26 @@ window.ENJOY_TOUR_PASSI = {
                 testo: 'Attiva le notifiche e installa l’app: così non perdi promemoria e novità dal salone.'
             },
             {
-                target: '#enjoy-nav .enjoy-nav-centrale',
-                titolo: 'Prenota',
-                testo: 'Da qui prenoti il tuo appuntamento, in qualsiasi momento.'
-            },
-            {
                 target: '.dash-quicklinks',
-                titolo: 'Percorsi e pacchetti',
-                testo: 'Crea il tuo percorso su misura o scegli uno dei nostri pacchetti.'
+                audio: 'dashboard-4',
+                titolo: 'Tutto a portata di tocco',
+                testo: 'Prenota il tuo appuntamento, scegli uno dei nostri pacchetti, crea il tuo percorso o raccontaci la tua esperienza.'
             },
             {
                 target: '#rebookSection',
+                audio: 'dashboard-5',
                 titolo: 'La tua ultima volta',
                 testo: 'Vuoi rifare gli stessi servizi? Tocca Riprenota.'
             },
             {
                 target: '#enjoy-nav',
+                audio: 'dashboard-6',
                 titolo: 'Sempre a portata di mano',
-                testo: 'I tuoi appuntamenti, il tuo percorso e le notifiche sono sempre qui in basso.'
+                testo: 'Qui in basso, in ogni pagina, trovi i tuoi appuntamenti, il tuo percorso, le notifiche e il pulsante dorato per prenotare.'
             },
             {
                 target: '#btnMenu',
+                audio: 'dashboard-7',
                 titolo: 'Il menu',
                 testo: 'Qui trovi orari, dove siamo, assistenza. E puoi rivedere questa guida quando vuoi.',
                 fine: 'Ho capito'
@@ -125,7 +124,7 @@ window.ENJOY_TOUR_PASSI = {
             {
                 target: '#carteRituale .carta',
                 titolo: 'Il tuo rituale su misura',
-                testo: 'Abbiamo già incluso ciò che serve per un risultato perfetto. Dove trovi più proposte, puoi scegliere un’esperienza superiore.'
+                testo: 'Abbiamo selezionato un servizio per te. Se senti che i tuoi capelli meritano qualcosa in più, dove trovi più proposte concediti l’esperienza che li porta oltre.'
             },
             {
                 target: '#zonaPlus',
@@ -176,8 +175,8 @@ window.ENJOY_TOUR_PASSI = {
             },
             {
                 target: '#percorso-attivo-container .hero-ring',
-                titolo: 'Le tue visite',
-                testo: 'Il cerchio ti mostra quante visite ti restano e fino a quando il tuo percorso è valido.'
+                titolo: 'Presenze disponibili',
+                testo: 'Il cerchio ti mostra quante presenze ti restano e fino a quando il tuo percorso è valido.'
             },
             {
                 target: '#percorso-attivo-container .servizio-riga',
@@ -229,7 +228,7 @@ window.ENJOY_TOUR_PASSI = {
             },
             {
                 target: '.pc-nota-pieghe',
-                titolo: 'Le tue visite',
+                titolo: 'Una piega per ogni visita',
                 testo: 'Ogni visita comprende una piega: scegline almeno due, anche di tipo diverso.'
             },
             {

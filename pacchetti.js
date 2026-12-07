@@ -26,7 +26,7 @@ function formatWAPacchetto({ nome, cognome, email, telefono, pacchetto, dataVal,
                   `📧 *Email:* ${email}\n\n` +
                   `📦 *Pacchetto:* ${pacchetto.nome_pacchetto}\n` +
                   `💶 *Prezzo:* ${formatoEuro.format(pacchetto.prezzo)}\n` +
-                  `🔖 *Codice:* ${codice}\n\n` +
+                  //`🔖 *Codice:* ${codice}\n\n` +
                   `📅 *Data per l'attivazione:* ${dataVal}\n` +
                   `⏰ *Ora:* ${oraVal}\n\n` +
                   `💇‍♀️ *Servizi inclusi:*\n${listaServizi}\n\n` +
