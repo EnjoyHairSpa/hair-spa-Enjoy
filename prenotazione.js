@@ -10,6 +10,8 @@ const PIEGA_BASE_ID = 1;               // piega aggiunta in automatico
 const CONSULENZE_IDS = [30, 31];       // consulenze mostrate nel riquadro in alto
 const SENZA_PIEGA_IDS = [30, 31, 53];  // servizi che NON richiedono la piega (consulenze, Iyashi)
 const MAX_CONSIGLI = 3;                // carte consiglio grandi (i plus non contano)
+// Trattamenti superiori al Rituale biologico (6): se ne è scelto uno, non si consiglia né il rituale né un altro di questi
+const LIVELLO_RICOSTRUZIONI = [32, 33, 34, 41];   // Ricostruzione molecolare, Laminazione, Oway, Acido Ialuronico
 const CATEGORIA_SHAMPOO = 'Detersione';
 const NUMERO_WA = "390952165888";
 
@@ -462,8 +464,14 @@ function costruisciPasso2() {
         S.gruppi.push(creaGruppo(PIEGA_BASE_ID, 'piega', null));
     }
 
-    // 5. Consigliati
+    // 5. Consigliati (ognuno ricorda da quale servizio nasce: "base", per disegnarlo sotto la sua carta)
     const viste = new Set();
+    const offerti = new Set();   // lo stesso servizio non compare in due consigli
+    // Mai proporre un "passo indietro": niente servizio se è già scelto un suo upgrade
+    // (es. Oway scelta → niente Rituale) e niente alternativa dello stesso livello (es. Oway → niente Molecolare)
+    const basi = new Set(S.gruppi.map(g => g.base));
+    const giaSuperato = id => upgradesDi(id).some(u => basi.has(u)) ||
+        (LIVELLO_RICOSTRUZIONI.includes(id) && LIVELLO_RICOSTRUZIONI.some(x => basi.has(x)));
     S.gruppi.map(g => g.base).forEach(b => regoleDi(b, 'consigliato').forEach(r => {
         if (viste.has(r.id)) return;
         viste.add(r.id);
@@ -473,8 +481,11 @@ function costruisciPasso2() {
             ? S.servizi.filter(s => s.categoria === r.target_categoria).map(s => Number(s.id))
             : targetDi(r.id);
         opz = opz.filter(id => S.mappa.has(id) && !pres.has(id) && !CONSULENZE_IDS.includes(id) &&
-                               !catOccupate.has(servizio(id).categoria));
-        if (opz.length > 0) S.consigli.push({ regola: r, opzioni: opz });
+                               !catOccupate.has(servizio(id).categoria) && !offerti.has(id) && !giaSuperato(id));
+        if (opz.length > 0) {
+            opz.forEach(id => offerti.add(id));
+            S.consigli.push({ regola: r, opzioni: opz, base: b });
+        }
     }));
 }
 
@@ -554,8 +565,9 @@ function htmlDomanda(id) {
 function htmlConsiglio(c, i) {
     const r = c.regola;
     const titolo = r.titolo || (c.opzioni.length === 1 ? nomeServizio(c.opzioni[0]) : 'Ti consigliamo');
+    // Carta "agganciata" a quella sopra (bordo oro a sinistra): è il consiglio legato a quel servizio
     return `
-        <div class="carta">
+        <div class="carta" style="margin-left: 14px; border-left: 2px solid rgba(212, 175, 55, 0.45);">
             <p class="carta-titolo">${esc(titolo)}</p>
             ${r.frase ? `<p class="carta-frase">${esc(r.frase)}</p>` : ''}
             ${c.opzioni.map(id => `
@@ -592,10 +604,16 @@ function renderPasso2() {
     const plus = [];
     S.consigli.forEach((c, i) => (c.regola.plus ? plus : normali).push({ c, i }));
 
+    // Ogni consiglio compare subito sotto la carta del servizio da cui nasce (tetto MAX_CONSIGLI invariato)
+    const mostrati = normali.slice(0, MAX_CONSIGLI);
+    const consigliDi = base => mostrati.filter(x => x.c.base === base).map(x => htmlConsiglio(x.c, x.i)).join('');
+    const basi = new Set(S.gruppi.map(g => g.base));
+    const orfani = mostrati.filter(x => !basi.has(x.c.base)).map(x => htmlConsiglio(x.c, x.i)).join('');
+
     document.getElementById('carteRituale').innerHTML =
-        S.gruppi.map(htmlGruppo).join('') +
-        S.domande.map(htmlDomanda).join('') +
-        normali.slice(0, MAX_CONSIGLI).map(x => htmlConsiglio(x.c, x.i)).join('');
+        S.gruppi.map((g, gi) => htmlGruppo(g, gi) + consigliDi(g.base)).join('') +
+        orfani +
+        S.domande.map(htmlDomanda).join('');
 
     const zonaPlus = document.getElementById('zonaPlus');
     if (plus.length > 0) {

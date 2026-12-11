@@ -151,7 +151,7 @@ const { error } = await _supabase.auth.resetPasswordForEmail(email, {
             const password = document.getElementById('regPassword').value;
             const dataNascita = document.getElementById('regBirth').value;
             const privacyOk = document.getElementById('privacyCheck').checked;
-
+            const consensoMarketing = document.getElementById('marketingCheck')?.checked === true;
             if (!nome || !cognome || !telefono || !email || !password || !privacyOk) {
                 alert("Per favore, compila i campi obbligatori e accetta la privacy.");
                 return;
@@ -165,7 +165,9 @@ const { error } = await _supabase.auth.resetPasswordForEmail(email, {
                         nome: nome,
                         cognome: cognome,
                         telefono: telefono,
-                        data_nascita: dataNascita || null
+                        data_nascita: dataNascita || null,
+                        data_nascita: dataNascita || null,
+                        consenso_marketing: consensoMarketing 
                     }
                 }
             });
@@ -180,7 +182,10 @@ if (error) {
                 document.getElementById('regPhone').value = "";
                 document.getElementById('regEmail').value = "";
                 document.getElementById('regPassword').value = "";
-
+                document.getElementById('regBirth').value = "";
+                document.getElementById('privacyCheck').checked = false;
+                const mc = document.getElementById('marketingCheck'); if (mc) mc.checked = false;
+                
                 // 2. Torniamo alla vista Login senza ricaricare la pagina
                 toggleAuth(false); 
 

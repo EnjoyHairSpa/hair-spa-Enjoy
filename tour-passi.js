@@ -15,7 +15,8 @@
 window.ENJOY_TOUR_PAGINE = {
     'index.html': {
         tour: ['dashboard'],
-        pulsante: false            // nella dashboard c'è la voce di menu "Guida all'app"
+        pulsante: false,           // nella dashboard c'è la voce di menu "Guida all'app"
+        attendi: ['#enjoy-consenso']        
     },
     'prenotazione.html': {
         tour: ['prenotazione-1', 'prenotazione-2', 'prenotazione-3'],
