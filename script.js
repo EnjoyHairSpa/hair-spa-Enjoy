@@ -173,9 +173,12 @@ const { error } = await _supabase.auth.resetPasswordForEmail(email, {
             });
 if (error) {
                 alert("Errore: " + error.message);
+            } else if (data && data.session) {
+                // Conferma email disattivata: la cliente è già dentro, la portiamo nell'app
+                window.location.href = paginaDopoLogin();
             } else {
                 alert("Benvenuta in Enjoy! Controlla la tua email per confermare l'account.");
-                
+                                
                 // 1. Puliamo i campi della registrazione per evitare sovrapposizioni
                 document.getElementById('regName').value = "";
                 document.getElementById('regSurname').value = "";
