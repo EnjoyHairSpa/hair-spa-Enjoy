@@ -67,6 +67,12 @@ function eCategoriaPiega(cat) {
     return String(cat || '').toLowerCase().includes('piega');
 }
 
+// Solo per la scritta: la foglia 🌿 dei servizi bio va davanti al nome ("🌿 Piante tintorie").
+function etichettaCategoria(cat) {
+    const testo = String(cat || '');
+    return testo.includes('🌿') ? '🌿 ' + testo.replace(/🌿/g, '').trim() : testo;
+}
+
 // --- FINESTRA DEI SERVIZI (sale dal basso) ---
 // Le liste dei servizi (con le caselle nascoste usate da validazione e invio) vivono nel "deposito"
 // e vengono spostate nella finestra quando la cliente tocca una categoria.
@@ -76,7 +82,7 @@ let foglioApertoAlle = 0;   // momento dell'apertura: lo sfondo non chiude nei p
 function apriFoglio(cat, lista) {
     if (listaInFinestra) chiudiFoglio();
     foglioApertoAlle = Date.now();
-    document.getElementById('foglioTitolo').textContent = cat;
+    document.getElementById('foglioTitolo').textContent = etichettaCategoria(cat);
     const corpo = document.getElementById('foglioCorpo');
     corpo.appendChild(lista);
     corpo.scrollTop = 0;
@@ -233,11 +239,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (servizi && extraContainer) {
         extraContainer.innerHTML = "";
-        const categorie = [...new Set(servizi.map(s => s.categoria))]
-            .filter(cat => cat !== 'Detersione')                       // Lo Shampoo si aggancia da solo alle Pieghe
-            .sort((a, b) => (eCategoriaPiega(b) ? 1 : 0) - (eCategoriaPiega(a) ? 1 : 0)); // Pieghe per prima
+        const tutte = [...new Set(servizi.map(s => s.categoria))]
+            .filter(cat => cat !== 'Detersione');                      // Lo Shampoo si aggancia da solo alle Pieghe
+
+        // Pieghe per prime (a tutta larghezza, come prima); poi due colonne:
+        // a sinistra le categorie bio (quelle con 🌿), a destra le altre.
+        const pieghe = tutte.filter(c => eCategoriaPiega(c));
+        const bio = tutte.filter(c => !eCategoriaPiega(c) && String(c).includes('🌿'));
+        const altre = tutte.filter(c => !eCategoriaPiega(c) && !String(c).includes('🌿'));
+        const categorie = [...pieghe];
+        for (let i = 0; i < Math.max(bio.length, altre.length); i++) {
+            categorie.push(bio[i] ?? null, altre[i] ?? null);
+        }
 
         categorie.forEach(cat => {
+            // Casella vuota per tenere allineate le due colonne
+            if (cat === null) {
+                const vuoto = document.createElement('span');
+                vuoto.setAttribute('aria-hidden', 'true');
+                extraContainer.appendChild(vuoto);
+                return;
+            }
             const isCatPiega = eCategoriaPiega(cat);
 
             // Riquadro della categoria: nome + contatore
@@ -246,7 +268,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             btn.className = 'pc-catbtn' + (isCatPiega ? ' piega' : '');
 
             const nomeCat = document.createElement('span');
-            nomeCat.textContent = (isCatPiega ? '✦ ' : '') + cat;
+            nomeCat.textContent = (isCatPiega ? '✦ ' : '') + etichettaCategoria(cat);
 
             const info = document.createElement('span');
             info.className = 'pc-cat-info';

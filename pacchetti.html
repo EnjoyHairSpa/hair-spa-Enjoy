@@ -63,27 +63,15 @@
         .page-title { text-align: center; }
         .detail-desc { color: #bbb; font-size: 0.9rem; line-height: 1.5; text-align: center; margin: 15px 0 25px; }
 
-        /* Barra superiore */
-.top-nav {
-    position: relative;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    min-height: 32px;
-    margin-bottom: 20px;
-}
-
+        /* Nome della cliente sotto la barra in alto */
 #welcome-user-top {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
     font-size: 0.7rem;
     color: var(--gold);
     text-transform: uppercase;
     letter-spacing: 1px;
     text-align: center;
-    white-space: nowrap;
+    margin-bottom: 10px;
+    min-height: 1em;
 }
         /* Centratura link "Tutti i pacchetti" */
         #btnTornaElenco {
@@ -198,11 +186,16 @@
 </head>
 <body class="dark-page">
 
+<header class="enjoy-barra">
+    <a href="index.html" class="enjoy-barra-indietro" aria-label="Torna alla home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </a>
+    <img src="logo oro2_063930.png" alt="Enjoy Bio Hair Spa" class="enjoy-barra-logo">
+    <span class="enjoy-barra-vuoto"></span>
+</header>
+
     <div class="form-container">
-        <nav class="top-nav">
-            <a href="index.html" class="btn-back">Indietro</a>
-            <div id="welcome-user-top"></div>
-        </nav>
+        <div id="welcome-user-top"></div>
 
         <!-- VISTA ELENCO -->
         <div id="vista-lista">

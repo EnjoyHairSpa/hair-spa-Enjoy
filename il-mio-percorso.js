@@ -69,6 +69,25 @@ function statoEffettivo(percorso, oggi) {
     return tuttoUsato ? 'completato' : 'scaduto';
 }
 
+// Sostituisce il nome copiato in percorsi_servizi con quello della tabella services (stesso numero di servizio).
+// Se un servizio non si trova, resta il nome copiato.
+async function nomiEleganti(percorsi) {
+    const righe = percorsi.flatMap(p => p.percorsi_servizi || []);
+    const ids = [...new Set(righe.map(s => s.servizio_id).filter(id => id != null))];
+    if (ids.length === 0) return;
+
+    const { data, error } = await _supabase.from('services').select('id, nome_servizio').in('id', ids);
+    if (error) {
+        console.error('Errore lettura nomi servizi:', error);
+        return;
+    }
+    const mappa = new Map((data || []).map(sv => [String(sv.id), String(sv.nome_servizio || '').trim()]));
+    righe.forEach(r => {
+        const nome = mappa.get(String(r.servizio_id));
+        if (nome) r.nome_servizio = nome;
+    });
+}
+
 function riepilogoServizi(servizi) {
     return (servizi || [])
         .map(s => `${s.nome_servizio}: ${s.quantita_usata}/${s.quantita_totale}`)
@@ -100,6 +119,9 @@ async function caricaTutto(userId) {
     const richieste = rRichieste.error ? [] : (rRichieste.data || []);
     const percorsi = rPercorsi.error ? [] : (rPercorsi.data || []);
     const storico = rStorico.error ? [] : (rStorico.data || []);
+
+    // Nomi dei servizi sempre eleganti (dalla tabella services), non quelli copiati nel percorso
+    await nomiEleganti(percorsi);
 
     const oggi = new Date();
     oggi.setHours(0, 0, 0, 0);

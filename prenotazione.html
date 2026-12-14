@@ -23,7 +23,7 @@
         .stepper span.attivo { background: var(--gold); border-color: var(--gold); color: #0d0d0d; }
         .stepper span.fatto { border-color: var(--gold); color: var(--gold); }
 
-        .titolo-passo { color: #eee; font-weight: 300; font-size: 1.15rem; letter-spacing: 1px; margin: 6px 0 14px; }
+        .titolo-passo { color: #eee; font-weight: 300; font-size: 1.15rem; letter-spacing: 1px; margin: 6px 0 14px; text-align: center; }        
         .etichetta-sezione { font-size: 0.65rem; letter-spacing: 2px; color: #777; text-transform: uppercase; margin: 22px 0 10px; }
 
         /* ================= RIQUADRI ORO ================= */
@@ -212,8 +212,8 @@
         .btn-categoria.aperta,
         .btn-categoria.con-scelta { border-color: var(--gold) !important; color: var(--gold) !important; background: rgba(201, 163, 90, 0.12) !important; }
 
-        .legenda-bio { font-size: 0.78rem; color: #9a9384; font-style: italic; margin: -6px 0 14px; }
-
+        .legenda-bio { font-size: 0.78rem; color: #9a9384; font-style: italic; margin: -6px 0 14px; text-align: center; }
+                
         /* Altri pulsanti secondari: mai bianchi */
         .btn-secondario { background: transparent !important; color: #aaa !important; border: 1px solid #444 !important; }
         .btn-plus { background: transparent !important; color: var(--gold) !important; border: 1px solid var(--gold) !important; }
@@ -223,10 +223,16 @@
 </head>
 <body class="dark-page">
 
+<header class="enjoy-barra">
+    <a href="index.html" class="enjoy-barra-indietro" aria-label="Torna alla home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </a>
+    <img src="logo oro2_063930.png" alt="Enjoy Bio Hair Spa" class="enjoy-barra-logo">
+    <span class="enjoy-barra-vuoto"></span>
+</header>
+
 <div class="form-container">
-    <nav class="top-nav" style="position: relative; padding: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-<a href="index.html" class="btn-back">← Indietro</a>        <div id="welcome-user-top" style="font-size: 0.7rem; color: var(--gold); text-transform: uppercase; letter-spacing: 1px;"></div>
-    </nav>
+    <div id="welcome-user-top" style="font-size: 0.7rem; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; text-align: center; margin-bottom: 10px; min-height: 1em;"></div>
 
     <h1 class="page-title" style="margin-top: 10px; margin-bottom: 10px; font-weight: 200; letter-spacing: 6px;">PRENOTAZIONE</h1>
     <p id="welcome-user" style="text-align: center; color: var(--gold); font-style: italic; margin-bottom: 18px; font-size: 0.9rem;"></p>

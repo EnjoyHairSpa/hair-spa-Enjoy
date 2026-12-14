@@ -1,7 +1,7 @@
 // Service Worker - Enjoy Bio Hair Spa
 // Installabilità PWA + gestione notifiche push
 
-const CACHE_NAME = 'enjoy-hair-spa-v1.2.5';
+const CACHE_NAME = 'enjoy-hair-spa-v2.0';
 const PAGINA_NOTIFICHE = './notifiche.html';
 
 // Installazione: richiesto da Chrome per considerare il sito "installabile"

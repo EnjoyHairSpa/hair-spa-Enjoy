@@ -290,6 +290,13 @@ function renderPercorso() {
     blocco.classList.remove('passo-nascosto');
 }
 
+// Solo per la scritta: la foglia 🌿 dei servizi bio va davanti al nome ("🌿 Piante tintorie").
+// Il nome vero della categoria (con la foglia dove sta) resta uguale per le regole e il resto del codice.
+function etichettaCategoria(cat) {
+    const testo = String(cat || '');
+    return testo.includes('🌿') ? '🌿 ' + testo.replace(/🌿/g, '').trim() : testo;
+}
+
 function serviziSceglibili() {
     return S.servizi.filter(s => s.categoria !== CATEGORIA_SHAMPOO && !CONSULENZE_IDS.includes(Number(s.id)));
 }
@@ -298,13 +305,23 @@ function renderCategorie() {
     const griglia = document.getElementById('griglia-categorie');
     const categorie = [...new Set(serviziSceglibili().map(s => s.categoria))];
 
-    griglia.innerHTML = categorie.map(cat => {
+    // Due colonne: a sinistra le categorie bio (quelle con 🌿), a destra le altre.
+    // Se una colonna è più corta, al suo posto resta uno spazio vuoto.
+    const bio = categorie.filter(c => String(c).includes('🌿'));
+    const altre = categorie.filter(c => !String(c).includes('🌿'));
+    const celle = [];
+    for (let i = 0; i < Math.max(bio.length, altre.length); i++) {
+        celle.push(bio[i] ?? null, altre[i] ?? null);
+    }
+
+    griglia.innerHTML = celle.map(cat => {
+        if (cat === null) return '<span aria-hidden="true"></span>';
         const conStella = serviziSceglibili().some(s => s.categoria === cat && copre(s.id));
         const classi = ['btn-categoria'];
         if (S.catAperta === cat) classi.push('aperta');
         if (S.scelti1.has(cat)) classi.push('con-scelta');
         return `<button type="button" class="${classi.join(' ')}" data-categoria="${esc(cat)}">
-                    ${conStella ? '<span class="stella">★</span>' : ''}${esc(cat)}
+                    ${conStella ? '<span class="stella">★</span>' : ''}${esc(etichettaCategoria(cat))}
                 </button>`;
     }).join('');
 
@@ -341,7 +358,7 @@ let foglioApertoAlle = 0;   // momento dell'apertura: lo sfondo non chiude nei p
 
 function apriFoglio(cat) {
     foglioApertoAlle = Date.now();
-    document.getElementById('foglioTitolo').textContent = cat;
+    document.getElementById('foglioTitolo').textContent = etichettaCategoria(cat);
     document.getElementById('foglioServizi').classList.remove('passo-nascosto');
     document.body.classList.add('foglio-aperto');
     const corpo = document.querySelector('#foglioServizi .foglio-corpo');

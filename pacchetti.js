@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // --- CARICAMENTO PACCHETTI ATTIVI ---
     const { data: righe, error } = await _supabase
         .from('pacchetti_preimpostati')
-        .select('id, cliente_id,nome_pacchetto, descrizione, prezzo, validita_giorni, immagine_url, ordine, pacchetti_preimpostati_servizi(nome_servizio, servizio_id, quantita)')
+        .select('id, cliente_id,nome_pacchetto, descrizione, prezzo, validita_giorni, immagine_url, ordine, pacchetti_preimpostati_servizi(nome_servizio, servizio_id, quantita, services(nome_servizio))')
         .eq('attivo', true)
         .order('ordine', { ascending: true });
 
@@ -86,7 +86,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const pacchetti = (righe || [])
-        .map(p => ({ ...p, servizi: p.pacchetti_preimpostati_servizi || [] }))
+        // Nome del servizio: sempre quello elegante della tabella services (per numero di servizio);
+        // il nome copiato nel pacchetto resta solo come riserva
+        .map(p => ({
+            ...p,
+            servizi: (p.pacchetti_preimpostati_servizi || []).map(sv => ({
+                ...sv,
+                nome_servizio: String((sv.services && sv.services.nome_servizio) || sv.nome_servizio || '').trim()
+            }))
+        }))
         .filter(p => p.servizi.length > 0);
 
     if (pacchetti.length === 0) {

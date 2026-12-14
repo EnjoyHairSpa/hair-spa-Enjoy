@@ -534,3 +534,29 @@ body.has-bottom-nav {
   width: 24px;
   text-align: center;
 }
+
+/* --- BARRA IN ALTO UNICA: freccia indietro + logo (uguale in tutte le pagine) --- */
+.enjoy-barra {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid #3a342c;
+    background: #141210;
+}
+.enjoy-barra-indietro {
+    color: #c9a35a;
+    display: flex;
+    align-items: center;
+    width: 44px;
+    height: 44px;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.enjoy-barra-logo { height: 34px; }
+.enjoy-barra-vuoto { width: 44px; }
+
+/* Con la barra in alto non serve lo spazio del vecchio tasto indietro fisso */
+body:has(> .enjoy-barra) { padding-top: 0; }
