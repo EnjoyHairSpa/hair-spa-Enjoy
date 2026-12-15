@@ -1,13 +1,25 @@
 /* =========================================================
-   SLOT MACHINE PREMI - Popup (stile dark-luxury)
+   SLOT MACHINE PREMI - Popup (versione Natale, stile dark-luxury)
+   Solo aspetto: stesse classi di prima, nessun cambio a HTML e JS.
+   Copia della versione precedente: slot-popup-ORIGINALE.css
    ========================================================= */
 
 .nascosto { display: none !important; }
 
+/* Colori della finestra.
+   A · Notte d'oro (attiva). Per la B · Velluto bordeaux: togli i due trattini
+   all'inizio della riga --slot-fondo-b qui sotto e cancella la riga --slot-fondo. */
+.slot-overlay {
+    --slot-oro: #c9a35a;
+    --slot-oro-chiaro: #f3dfae;
+    /*--slot-fondo: radial-gradient(circle at 50% 0%, #2c2214 0%, #120f0b 55%, #0a0908 100%);*/
+     --slot-fondo: radial-gradient(circle at 50% 0%, #4a1420 0%, #250a10 55%, #14060a 100%); 
+}
+
 .slot-overlay {
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0, 0, 0, 0.85);
+    background: radial-gradient(ellipse at 50% 35%, rgba(30, 22, 10, 0.92), rgba(0, 0, 0, 0.95));
     display: flex;
     align-items: center;
     justify-content: center;
@@ -18,78 +30,167 @@
 
 .slot-overlay.nascosto { display: none; }
 
+/* --- Finestra --- */
 .slot-popup {
-    background: linear-gradient(145deg, #1a1a1a, #0d0d0d);
-    border: 1px solid var(--gold);
-    border-radius: 20px;
-    padding: 35px 25px;
+    position: relative;
+    overflow: hidden;
+    background: var(--slot-fondo);
+    border: 1px solid rgba(201, 163, 90, 0.75);
+    border-radius: 24px;
+    padding: 34px 20px 26px;
     max-width: 420px;
     width: 100%;
     text-align: center;
-    box-shadow: 0 0 40px rgba(212, 175, 55, 0.15);
+    box-sizing: border-box;
+    animation: slotAlone 4s ease-in-out infinite, slotEntra 0.5s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes slotAlone {
+    0%, 100% { box-shadow: 0 0 25px rgba(201, 163, 90, 0.18); }
+    50%      { box-shadow: 0 0 45px rgba(201, 163, 90, 0.38); }
+}
+@keyframes slotEntra { from { transform: scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Pioggia leggera di brillantini d'oro */
+.slot-popup::before {
+    content: "";
+    position: absolute;
+    inset: -120px 0 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(circle, rgba(243, 223, 174, 0.9) 0 1.2px, transparent 1.8px),
+        radial-gradient(circle, rgba(201, 163, 90, 0.7) 0 1px, transparent 1.6px),
+        radial-gradient(circle, rgba(243, 223, 174, 0.6) 0 1.5px, transparent 2px);
+    background-size: 110px 120px, 70px 90px, 150px 160px;
+    background-position: 10px 0, 40px 30px, 80px 60px;
+    animation: slotNeve 9s linear infinite;
+}
+@keyframes slotNeve { to { transform: translateY(120px); } }
+
+/* Filo d'oro interno */
+.slot-popup::after {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border: 1px solid rgba(201, 163, 90, 0.22);
+    border-radius: 18px;
+    pointer-events: none;
 }
 
+.slot-popup > * { position: relative; z-index: 1; }
+
+/* --- Titolo con riflesso d'oro e stella --- */
 .slot-titolo {
-    color: var(--gold);
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     letter-spacing: 3px;
     text-transform: uppercase;
     font-weight: 300;
+    margin: 0 0 8px;
+    background: linear-gradient(90deg, #b8924a, var(--slot-oro-chiaro), #b8924a);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: slotRiflesso 3.5s linear infinite;
+}
+.slot-titolo::before {
+    content: "\2726";
+    display: block;
+    font-size: 1.2rem;
     margin-bottom: 8px;
+    color: var(--slot-oro);
+    -webkit-text-fill-color: var(--slot-oro);
+    animation: slotStella 2s ease-in-out infinite;
+}
+@keyframes slotRiflesso { to { background-position: 200% center; } }
+@keyframes slotStella {
+    0%, 100% { opacity: 0.5; transform: scale(0.9); }
+    50%      { opacity: 1;   transform: scale(1.15); }
 }
 
 .slot-sottotitolo {
-    color: #999;
+    color: #b5aa96;
     font-size: 0.8rem;
     font-style: italic;
-    margin-bottom: 30px;
+    margin: 0 0 24px;
 }
 
-/* --- Riga dei 3 rulli --- */
+/* --- Vetrina dei 3 rulli con lucine --- */
 .slot-rulli-container {
+    position: relative;
     display: flex;
     justify-content: center;
-    gap: 18px;
-    margin-bottom: 30px;
+    gap: 10px;
+    padding: 18px 10px;
+    margin-bottom: 24px;
+    border-radius: 60px;
+    border: 1px solid rgba(201, 163, 90, 0.35);
+    background: rgba(0, 0, 0, 0.35);
 }
+.slot-rulli-container::before {
+    content: "";
+    position: absolute;
+    inset: 4px 24px;
+    pointer-events: none;
+    background:
+        radial-gradient(circle, var(--slot-oro-chiaro) 0 1.6px, transparent 2.4px) top / 16px 6px repeat-x,
+        radial-gradient(circle, var(--slot-oro-chiaro) 0 1.6px, transparent 2.4px) bottom / 16px 6px repeat-x;
+    animation: slotLucine 1.2s steps(2) infinite;
+}
+@keyframes slotLucine { 0% { opacity: 0.35; } 100% { opacity: 1; } }
 
+/* Rulli: si adattano anche ai telefoni stretti */
 .slot-rullo-finestra {
-    width: 100px;
-    height: 100px;
+    width: clamp(68px, 23vw, 92px);
+    height: clamp(68px, 23vw, 92px);
+    flex: none;
     overflow: hidden;
     border-radius: 50%;
 }
+.slot-rullo-finestra > div { width: 100%; height: 100%; }
 
-/* --- Cornice circolare dorata doppia (badge) --- */
-.slot-badge { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+/* --- Cornice del badge: anello d'oro sfumato come un gioiello --- */
+/* (il JS scrive width/height 100px sul badge: qui lo adattiamo al rullo) */
+.slot-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 100% !important; height: 100% !important;
+}
 .slot-badge-anello-esterno {
     width: 100%; height: 100%;
     border-radius: 50%;
-    border: 1px solid var(--gold);
-    padding: 5px;
+    padding: 3px;
+    box-sizing: border-box;
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 0 8px rgba(212,175,55,0.15);
+    background: conic-gradient(from 210deg, #8a6a32, var(--slot-oro-chiaro), var(--slot-oro), #8a6a32, #e8cf98, #8a6a32);
+    box-shadow: 0 0 10px rgba(201, 163, 90, 0.25);
 }
 .slot-badge-anello-interno {
     width: 100%; height: 100%;
     border-radius: 50%;
-    border: 1px solid rgba(212,175,55,0.5);
-    background: radial-gradient(circle, #1a1a1a 0%, #0d0d0d 100%);
+    box-sizing: border-box;
+    border: 1px solid rgba(201, 163, 90, 0.35);
+    background: radial-gradient(circle at 35% 30%, #2a2216, #0d0b08 70%);
     display: flex; align-items: center; justify-content: center;
-    padding: 14px;
+    padding: 18%;
 }
 .slot-badge-icona { width: 100%; height: 100%; }
-.slot-badge-icona svg { width: 100%; height: 100%; }
+.slot-badge-icona svg { width: 100%; height: 100%; display: block; }
 
-/* --- Area risultato (testo esito) --- */
+/* --- Esito: compare con un bagliore --- */
 .slot-risultato {
     min-height: 50px;
-    color: var(--gold);
+    color: var(--slot-oro-chiaro);
     font-size: 0.95rem;
     line-height: 1.5;
     margin-bottom: 20px;
     padding: 0 10px;
+    animation: slotPremio 2.5s ease-in-out infinite, slotComparsa 0.6s ease-out;
 }
+@keyframes slotPremio {
+    0%, 100% { text-shadow: 0 0 0 transparent; }
+    50%      { text-shadow: 0 0 14px rgba(243, 223, 174, 0.7); }
+}
+@keyframes slotComparsa { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 .slot-risultato.nascosto { display: none; }
 
@@ -102,25 +203,39 @@
 
 .slot-btn {
     padding: 15px;
-    border-radius: 10px;
-    border: 1px solid var(--gold);
+    border-radius: 30px;
+    border: 1px solid var(--slot-oro);
     background: transparent;
-    color: var(--gold);
+    color: var(--slot-oro);
     letter-spacing: 2px;
     text-transform: uppercase;
     font-size: 0.85rem;
+    font-family: inherit;
     cursor: pointer;
     transition: 0.3s;
 }
 
-.slot-btn:hover { background: rgba(212, 175, 55, 0.1); }
+.slot-btn:hover { background: rgba(201, 163, 90, 0.1); }
 
+/* GIRA (e gli altri pulsanti principali): oro con riflesso che passa */
 .slot-btn-principale {
-    background: var(--gold);
-    color: #0d0d0d;
-    font-weight: bold;
+    border: none;
+    color: #141210;
+    font-weight: 600;
+    letter-spacing: 3px;
+    background: linear-gradient(110deg, #b8924a 0%, #e8cf98 42%, #fff3d6 50%, #e8cf98 58%, #b8924a 100%);
+    background-size: 250% 100%;
+    animation: slotSweep 3s linear infinite;
+    box-shadow: 0 8px 20px rgba(201, 163, 90, 0.25);
 }
-
-.slot-btn-principale:hover { background: #e8c766; }
+.slot-btn-principale:hover { filter: brightness(1.08); background-color: transparent; }
+.slot-btn-principale:disabled { opacity: 0.6; animation: none; }
+@keyframes slotSweep { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 
 .slot-conferma-container.nascosto { display: none; }
+
+/* Telefoni con "riduci movimento": niente animazioni continue */
+@media (prefers-reduced-motion: reduce) {
+    .slot-popup, .slot-popup::before, .slot-titolo, .slot-titolo::before,
+    .slot-rulli-container::before, .slot-risultato, .slot-btn-principale { animation: none !important; }
+}

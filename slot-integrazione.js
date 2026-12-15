@@ -69,14 +69,15 @@ async function apriPopupSlot(ctx) {
         pulsantiIniziali.classList.add('nascosto');
 
         if (esito.vinto) {
-risultatoEl.innerHTML =
-    `🎁 <strong>Hai vinto: ${esito.nome_servizio}</strong><br>` +
-    `Buono € ${esito.valore_buono.toFixed(2)}<br>` +
-    `<div style="margin-top:12px; padding:10px 14px; background:rgba(212,175,55,0.12); border:1px solid var(--gold); border-radius:10px; color:var(--gold); font-weight:bold; font-size:0.85rem; letter-spacing:0.5px; text-transform:uppercase;">` +
-    `Accetta ed inserisci nell'attuale appuntamento` +
-    `</div>`;
+            // Solo testo per la cliente: il buono è uno SCONTO sul servizio vinto (non il prezzo).
+            // Importo all'italiana: 20 € oppure 12,50 €
+            const valoreNum = Number(esito.valore_buono) || 0;
+            const importoBuono = (Number.isInteger(valoreNum) ? String(valoreNum) : valoreNum.toFixed(2).replace('.', ',')) + ' €';
+            risultatoEl.innerHTML =
+                `🎁 <strong>Hai vinto un buono sconto di ${importoBuono}</strong><br>` +
+                `da usare su <strong>${esito.nome_servizio}</strong> nel tuo appuntamento`;
             confermaEl.innerHTML = `
-                <p class="slot-risultato">Cliccando si inserirai questo premio alla prenotazione?</p>
+                <p class="slot-risultato">Vuoi aggiungere ${esito.nome_servizio} a questo appuntamento, con il tuo sconto?</p>
                 <div class="slot-pulsanti">
                     <button class="slot-btn slot-btn-principale" id="btnConfermaSi">SÌ, AGGIUNGI</button>
                     <button class="slot-btn" id="btnConfermaNo">NO, GRAZIE</button>
@@ -98,14 +99,26 @@ risultatoEl.innerHTML =
                 `Ci sei andata vicino!<br>Al prossimo appuntamento sarai più fortunata.`;
             risultatoEl.classList.remove('nascosto');
 
-            setTimeout(async () => {
-                if (risultatoPaniere.invitoId) {
+            // L'invito si consuma subito (come prima, ma senza aspettare)
+            if (risultatoPaniere.invitoId) {
+                try {
                     await _supabase.rpc('consuma_invito_slot', { invito_id: risultatoPaniere.invitoId });
-                }
+                } catch (e) { console.error('Invito slot:', e); }
+            }
+
+            // WhatsApp si apre con il tocco della cliente: così i browser non lo bloccano
+            confermaEl.innerHTML = `
+                <div class="slot-pulsanti">
+                    <button class="slot-btn slot-btn-principale" id="btnInviaWA">INVIA SU WHATSAPP</button>
+                </div>
+            `;
+            confermaEl.classList.remove('nascosto');
+
+            document.getElementById('btnInviaWA').addEventListener('click', () => {
                 window.BookingHelper.apriWhatsApp(datiPerWhatsApp);
                 overlay.classList.add('nascosto');
                 onCompletato();
-            }, 2500);
+            });
         }
     }
 
