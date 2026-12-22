@@ -62,8 +62,7 @@ window.ENJOY_TOUR_PASSI = {
                 target: '.dash-quicklinks',
                 audio: 'dashboard-4',
                 titolo: 'Tutto a portata di tocco',
-                testo: 'Prenota il tuo appuntamento, scegli uno dei nostri pacchetti, crea il tuo percorso o raccontaci la tua esperienza.'
-            },
+                testo: 'Richiedi il tuo appuntamento, scegli uno dei nostri pacchetti, crea il tuo percorso o raccontaci la tua esperienza.'            },
             {
                 target: '#rebookSection',
                 audio: 'dashboard-5',
@@ -74,8 +73,7 @@ window.ENJOY_TOUR_PASSI = {
                 target: '#enjoy-nav',
                 audio: 'dashboard-6',
                 titolo: 'Sempre a portata di mano',
-                testo: 'Qui in basso, in ogni pagina, trovi i tuoi appuntamenti, il tuo percorso, le notifiche e il pulsante dorato per prenotare.'
-            },
+                                testo: 'Qui in basso, in ogni pagina, trovi i tuoi appuntamenti, il tuo percorso, le notifiche e il pulsante dorato per richiedere un appuntamento: giorno e orario te li confermiamo noi.'},
             {
                 target: '#btnMenu',
                 audio: 'dashboard-7',
@@ -93,7 +91,7 @@ window.ENJOY_TOUR_PASSI = {
             {
                 target: '#stepper',
                 titolo: 'Il tuo rituale, in tre gesti',
-                testo: 'Scegli il servizio, completa il tuo rituale, indicaci quando venire da noi.'
+                testo: 'Scegli il servizio, completa il tuo rituale e proponi quando venire da noi.'
             },
             {
                 target: '#boxConsulenza',
@@ -146,8 +144,8 @@ window.ENJOY_TOUR_PASSI = {
         passi: [
             {
                 target: '#passo3 .input-group',
-                titolo: 'Quando ti aspettiamo?',
-                testo: 'Indicaci il giorno e l’orario che preferisci.'
+                titolo: 'Proponi giorno e orario',
+                testo: 'Scegli il giorno e l’orario che preferisci: è una proposta, te li confermiamo noi.'                
             },
             {
                 target: '#passo3 .note-container',
@@ -157,8 +155,7 @@ window.ENJOY_TOUR_PASSI = {
             {
                 target: '#btnPrenota',
                 titolo: 'La tua richiesta di appuntamento',
-                testo: 'Toccando «Invia la richiesta», la tua richiesta arriva direttamente in salone. Si aprirà WhatsApp con il messaggio già pronto: inviacelo, e ti confermeremo noi giorno e orario.'
-            }
+                testo: 'Toccando «Invia la richiesta al salone», la tua richiesta arriva direttamente da noi. Si aprirà WhatsApp con il messaggio già pronto: inviacelo, e ti confermeremo noi giorno e orario.'            }
         ]
     },
 
@@ -186,8 +183,8 @@ window.ENJOY_TOUR_PASSI = {
             },
             {
                 target: '#percorso-attivo-container .btn-primario',
-                titolo: 'Prenota i tuoi servizi',
-                testo: 'Da qui prenoti il prossimo appuntamento: i servizi del tuo percorso li riconosci dalla ★.'
+                titolo: 'Richiedi i tuoi servizi',
+                testo: 'Da qui richiedi il prossimo appuntamento: i servizi del tuo percorso li riconosci dalla ★.'                
             },
             {
                 target: '#percorso-vuoto-container .btn-primario',
@@ -307,8 +304,8 @@ window.ENJOY_TOUR_PASSI = {
             {
                 target: '#container-future .ap-vuoto a',
                 titolo: 'Il tuo prossimo momento',
-                testo: 'Non hai appuntamenti in programma: prenota da qui quando desideri.'
-            },
+                testo: 'Non hai appuntamenti in programma: da qui puoi richiederne uno quando desideri.'
+                },
             {
                 target: '#container-past .ap-rp',
                 titolo: 'Riprenota con un tocco',

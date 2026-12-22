@@ -381,7 +381,7 @@ function renderizzaPercorsoAttivo(percorso, oggi, idPieghe) {
             <div class="servizi-titolo">I TUOI SERVIZI</div>
             ${righe}
 
-            ${tuttoPrenotato ? '' : `<a class="btn-primario" href="${PAGINA_PRENOTAZIONE}">Prenota i tuoi servizi</a>`}
+            ${tuttoPrenotato ? '' : `<a class="btn-primario" href="${PAGINA_PRENOTAZIONE}">Richiedi i tuoi servizi</a>`}            
         </div>
     `;
 }

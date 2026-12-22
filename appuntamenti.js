@@ -180,8 +180,8 @@ function renderizzaFuture(future) {
             <p class="pg-label">Il tuo prossimo appuntamento</p>
             <div class="ap-vuoto">
                 Nessun appuntamento in programma.<br>Regalati il tuo prossimo momento di relax.
-                <br><a href="prenotazione.html">Prenota</a>
-            </div>`;
+                <br><a href="prenotazione.html">Richiedi un appuntamento</a>
+                </div>`;
         return;
     }
 
