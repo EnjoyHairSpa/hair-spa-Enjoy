@@ -40,16 +40,21 @@ window.BookingHelper = window.BookingHelper || {
             .map(s => `  • ${s.trim()}`)
             .join('\n');
 
-        const testo = `✨ *NUOVA PRENOTAZIONE ENJOY* ✨\n\n` +
-                    `👤 *Cliente:* ${nome} ${cognome}\n` +
-                    `📞 *Tel. Registrato:* ${telefono || 'Non indicato'}\n` +
-                    `📧 *Email:* ${email}\n\n` +
-                    `📅 *Data:* ${dataVal}\n` +
-                    `⏰ *Ora:* ${oraVal}\n\n` +
-                    `💇‍♂️ *Servizi richiesti:*\n${listaServizi}\n\n` +
-                    (premioVintoTesto ? `🎁 *${premioVintoTesto}*\n\n` : "") +
-                    (note ? `📝 *Note:* _${note}_\n` : "") +
-                    `\n_Inviato dall'App Enjoy_`;
+        // Data all'italiana solo per il testo (2026-12-27 -> 27/12/2026)
+        const p = String(dataVal || '').split('-');
+        const dataTesto = p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : dataVal;
+
+        // Senza emoji: non si rovinano su nessun telefono
+        const testo = `*RICHIESTA DI APPUNTAMENTO - ENJOY*\n\n` +
+                    `Cliente: ${nome} ${cognome}\n` +
+                    `Telefono: ${telefono || 'Non indicato'}\n` +
+                    `Email: ${email}\n\n` +
+                    `Giorno proposto: ${dataTesto}\n` +
+                    `Orario proposto: ${oraVal}\n\n` +
+                    `Servizi richiesti:\n${listaServizi}\n\n` +
+                    (premioVintoTesto ? `*${premioVintoTesto}*\n\n` : "") +
+                    (note ? `Note: _${note}_\n\n` : "") +
+                    `_Inviata dall'App Enjoy - in attesa di conferma del salone_`;
 
         return encodeURIComponent(testo);
     },
@@ -59,8 +64,8 @@ window.BookingHelper = window.BookingHelper || {
         if (error) throw new Error("Errore database: " + error.message);
         return true;
     },
-
-    apriWhatsApp({ session, profilo, numeroWA, dataVal, oraVal, noteVal, nomiServizi, premioVintoTesto }) {
+    
+        apriWhatsApp({ session, profilo, numeroWA, dataVal, oraVal, noteVal, nomiServizi, premioVintoTesto }) {
         const messaggio = this.formatWA({
             nome: profilo.nome || "Cliente",
             cognome: profilo.cognome || "",
@@ -845,9 +850,18 @@ function collegaEventi() {
 // =====================================================
 // INVIO
 // =====================================================
+// Dopo l'invio: pulsante, messaggio che la richiesta va confermata, poi ritorno alla home
+const MESSAGGIO_INVIATA = "✦ Grazie! Abbiamo ricevuto la tua richiesta: ti confermiamo l'appuntamento il prima possibile.";
+
+function mostraRichiestaInviata(btn) {
+    btn.innerText = "RICHIESTA INVIATA ✓";
+    const msg = document.getElementById('bookingMessage');
+    if (msg) msg.textContent = MESSAGGIO_INVIATA;
+    setTimeout(() => { window.location.href = "index.html"; }, 4000);
+}
+
 async function inviaPrenotazione(e) {
     e.preventDefault();
-
     const btn = document.getElementById('btnPrenota');
     const dataVal = document.getElementById('data').value;
     const oraVal = document.getElementById('orario').value;
@@ -867,8 +881,7 @@ async function inviaPrenotazione(e) {
     }
 
     btn.disabled = true;
-    btn.innerText = "REGISTRAZIONE...";
-
+    btn.innerText = "INVIO IN CORSO...";
     try {
         // Una sola categoria per giorno: avviso se quel giorno c'è già una prenotazione con la stessa categoria
         const { data: esistenti } = await _supabase.from('bookings')
@@ -883,7 +896,7 @@ async function inviaPrenotazione(e) {
                 const ok = confirm(`Hai già una prenotazione quel giorno per: ${doppie.join(', ')}.\nVuoi inviare comunque questa richiesta?`);
                 if (!ok) {
                     btn.disabled = false;
-                    btn.innerText = "INVIA LA RICHIESTA";
+                    btn.innerText = "INVIA LA RICHIESTA AL SALONE";
                     return;
                 }
             }
@@ -936,16 +949,14 @@ async function inviaPrenotazione(e) {
                 dataOraISO,
                 datiPerWhatsApp: { ...bookingDataBase, nomiServizi: stringaNomiServizi },
                 onCompletato: () => {
-                    btn.innerText = "INVIATO!";
-                    setTimeout(() => { window.location.href = "index.html"; }, 1500);
+                    mostraRichiestaInviata(btn);
                 },
                 onErrore: (error) => {
                     console.error(error);
-                    alert("La prenotazione è stata inviata correttamente. " +
+                    alert("La tua richiesta è stata inviata correttamente. " +
                           "C'è stato un problema nel salvare il premio della slot: " + error.message);
-                    btn.innerText = "INVIATO!";
-                    setTimeout(() => { window.location.href = "index.html"; }, 1500);
-                }
+                    mostraRichiestaInviata(btn);
+                }                
             });
             return;
         }
@@ -953,13 +964,12 @@ async function inviaPrenotazione(e) {
         // --- NESSUN PANIERE: INVIO NORMALE ---
         await window.BookingHelper.invia(_supabase, { ...bookingDataBase, righe, nomiServizi: stringaNomiServizi });
 
-        btn.innerText = "INVIATO!";
-        setTimeout(() => { window.location.href = "index.html"; }, 2000);
-
+        mostraRichiestaInviata(btn);
+        
     } catch (error) {
         console.error(error);
         alert("Errore durante la prenotazione: " + error.message);
         btn.disabled = false;
-        btn.innerText = "INVIA LA RICHIESTA";
+        btn.innerText = "INVIA LA RICHIESTA AL SALONE";
     }
 }

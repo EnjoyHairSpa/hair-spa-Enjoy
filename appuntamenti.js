@@ -167,8 +167,9 @@ async function caricaPrenotazioni(userId) {
 function chipStato(b) {
     return b.stato === 'confermata'
         ? '<span class="ap-chip ok">✓ Confermato</span>'
-        : '<span class="ap-chip att">In attesa di conferma</span>';
+        : '<span class="ap-chip att">&#x23F3; In attesa di conferma</span>';
 }
+
 
 function renderizzaFuture(future) {
     const c = document.getElementById('container-future');
@@ -187,11 +188,12 @@ function renderizzaFuture(future) {
     const [prossimo, ...altri] = future;
     const p = partiData(prossimo.data_ora);
     const servizi = serviziVisibili(prossimo);
+    const inAttesa = prossimo.stato !== 'confermata';
 
     let html = `
-        <p class="pg-label">Il tuo prossimo appuntamento</p>
-        <div class="ap-hero">
-            <div class="ap-top">
+        <p class="pg-label">${inAttesa ? 'La tua richiesta di appuntamento' : 'Il tuo prossimo appuntamento'}</p>
+        <div class="ap-hero${inAttesa ? ' in-attesa' : ''}">
+              <div class="ap-top">
                 <div class="ap-cal">
                     <div class="m">${p ? p.meseBreve : ''}</div>
                     <div class="g">${p ? p.giorno : '-'}</div>
@@ -201,6 +203,7 @@ function renderizzaFuture(future) {
                     <div class="ap-ora">${p ? 'ore ' + p.ora : esc(prossimo.data_ora)}</div>
                     ${p ? `<div class="ap-tra">${testoTraQuanto(p.data)}</div>` : ''}
                     ${chipStato(prossimo)}
+                    ${inAttesa ? '<div class="ap-attesa-nota">Giorno e orario devono ancora essere confermati dal salone.</div>' : ''}                    
                 </div>
             </div>
             <div class="ap-servizi">
@@ -223,8 +226,8 @@ function renderizzaFuture(future) {
                 <div class="ap-row">
                     <div class="ap-mini"><div class="g">${d ? d.giorno : '-'}</div><div class="m">${d ? d.meseBreve : ''}</div></div>
                     <div class="ap-rt">${d ? d.giornoSettimana + ', ore ' + d.ora : esc(b.data_ora)}<span>${esc(nomi)}</span></div>
-                    ${b.stato === 'confermata' ? '' : '<span class="ap-chip att">In attesa</span>'}
-                </div>`;
+                    ${b.stato === 'confermata' ? '' : '<span class="ap-chip att">Da confermare</span>'}
+                    </div>`;
         }).join('');
     }
 

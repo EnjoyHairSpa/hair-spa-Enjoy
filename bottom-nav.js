@@ -21,9 +21,10 @@
       badge: "appuntamenti",
       icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="M8 15h3v3H8z"/>'
     },
+    
     {
-      label: "Prenota",
-      href: "prenotazione.html",
+      label: "Richiedi",
+      href: "prenotazione.html",      
       match: ["prenotazione.html"],
       centrale: true,
       icon: '<path d="M12 5v14M5 12h14"/>'
