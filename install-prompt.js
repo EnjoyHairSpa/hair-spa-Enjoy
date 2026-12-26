@@ -28,6 +28,9 @@
 
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
 
+    // Rassicura chi teme di riempire la memoria del telefono
+    const NOTA_LEGGERA = '<br><br><span style="color:#c5a059; font-style:italic;">&#10022; Leggerissima: occupa meno spazio di una foto.</span>';    
+
     // Se il popup era stato chiuso in questa sessione del browser, non lo rimostriamo
     if (sessionStorage.getItem('installPopupChiuso') === '1') {
         return;
@@ -141,7 +144,7 @@
 
     if (isIOS) {
         creaPopup(
-            'Per un\'esperienza più comoda, ti consigliamo di installare l\'app sul tuo telefono.<br><br>' +
+            'Per un\'esperienza più comoda, ti consigliamo di installare l\'app sul tuo telefono.' + NOTA_LEGGERA + '<br><br>' +            
             '<span style="font-size:0.75rem; color:#999;">Tocca Condividi (⬆️) e poi "Aggiungi a Home"</span>',
             'HO CAPITO'
         );
@@ -173,9 +176,9 @@
     });
 
     creaPopup(
-        'Per un\'esperienza più comoda, ti consigliamo di installare l\'app sul tuo telefono.',
+        'Per un\'esperienza più comoda, ti consigliamo di installare l\'app sul tuo telefono.' + NOTA_LEGGERA,
         'SÌ, INSTALLA'
-    );
+        );
 
     overlay.querySelector('button').onclick = async () => {
         if (!deferredPrompt) {

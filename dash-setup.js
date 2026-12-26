@@ -22,6 +22,9 @@
   const subInstalla = document.getElementById('dashSetupInstallaSub');
   const btnInstalla = document.getElementById('btnDashInstalla');
 
+  const rigaPromo = document.getElementById('dashSetupPromo');
+  const btnPromo = document.getElementById('btnDashPromo');  
+
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches ||
     window.navigator.standalone === true;
@@ -32,7 +35,9 @@
   function aggiornaCard() {
     const visibile =
       (rigaNotifiche && rigaNotifiche.style.display !== 'none') ||
-      (rigaInstalla && rigaInstalla.style.display !== 'none');
+      (rigaInstalla && rigaInstalla.style.display !== 'none') ||
+      (rigaPromo && rigaPromo.style.display !== 'none');
+
     card.style.display = visibile ? 'block' : 'none';
   }
 
@@ -140,4 +145,36 @@
 
   document.addEventListener('DOMContentLoaded', preparaNotifiche);
 
+  // ---------- Riga PROMOZIONI RISERVATE ----------
+  // Compare solo a chi non ha dato il consenso. Il tocco riapre il popup di consenso.js.
+  async function preparaPromo() {
+    if (!rigaPromo || !btnPromo) return;
+    try {
+      const { data: { user } } = await _supabase.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await _supabase
+        .from('profiles')
+        .select('consenso_marketing')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (error || !data || data.consenso_marketing === true) return;
+
+      mostra(rigaPromo);
+      btnPromo.classList.add('bagliore');
+
+      btnPromo.addEventListener('click', () => {
+        if (window.EnjoyConsenso && typeof window.EnjoyConsenso.apri === 'function') {
+          window.EnjoyConsenso.apri();
+        }
+      });
+
+      // Detto "Sì" nel popup: la riga sparisce subito
+      document.addEventListener('enjoy-consenso-dato', () => nascondi(rigaPromo));
+    } catch (err) {
+      console.error('Errore riga promozioni:', err);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', preparaPromo);
 })();

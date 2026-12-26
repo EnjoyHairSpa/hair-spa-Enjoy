@@ -5,8 +5,8 @@
 //
 // Compare solo se:
 // - la cliente è loggata;
-// - in profiles consenso_chiesto_at è vuoto (non gliel'abbiamo mai chiesto)
-//   e consenso_marketing è false;
+// - consenso_marketing non è true, e consenso_chiesto_at è vuoto (mai chiesto)
+//   oppure più vecchio di GIORNI_TRA_RICHIESTE (chi ha detto "Non ora" la rivede dopo 90 giorni);
 // - non ci sono altre finestre aperte (installazione, login, menu, guida di Joyce).
 // La risposta si salva con la funzione Supabase imposta_consenso(p_consenso),
 // che scrive consenso_marketing, data_consenso (data della scelta) e consenso_chiesto_at.
@@ -17,7 +17,8 @@
 
 (function () {
     const ID = 'enjoy-consenso';
-
+    // Chi ha risposto "Non ora" rivede la domanda dopo questi giorni (mai a ogni apertura)
+    const GIORNI_TRA_RICHIESTE = 90;
     function stile() {
         if (document.getElementById(ID + '-stile')) return;
         const s = document.createElement('style');
@@ -91,6 +92,7 @@
                 console.error('Errore salvataggio consenso:', e);
             }
             if (ok && scelta) {
+                document.dispatchEvent(new CustomEvent('enjoy-consenso-dato'));   // la riga in home sparisce                
                 box.querySelector('.ec-foglio').innerHTML =
                     '<div class="ec-stella">&#10022;</div><p class="ec-titolo">Grazie!</p>' +
                     '<p class="ec-testo">Sarai tra le prime a scoprire le nostre novità.</p>';
@@ -104,7 +106,10 @@
         no.addEventListener('click', () => rispondi(false));
     }
 
-    async function daChiedere() {
+    // La riga "Promozioni riservate" della home può riaprire il popup con un tocco
+    window.EnjoyConsenso = { apri: mostra };
+
+    async function daChiedere() {        
         try {
             if (typeof _supabase === 'undefined') return false;
             const { data: { session } } = await _supabase.auth.getSession();
@@ -116,12 +121,15 @@
                 .eq('id', session.user.id)
                 .maybeSingle();
             if (error || !data) return false;
-            return !data.consenso_chiesto_at && data.consenso_marketing !== true;
+            if (data.consenso_marketing === true) return false;   // consenso già dato: mai più
+            if (!data.consenso_chiesto_at) return true;            // mai chiesto
+            const giorni = (Date.now() - new Date(data.consenso_chiesto_at).getTime()) / 86400000;
+            return giorni >= GIORNI_TRA_RICHIESTE;                 // chiesto più di 90 giorni fa
         } catch (e) {
             console.error('Errore controllo consenso:', e);
             return false;
         }
-    }
+        }
 
     document.addEventListener('DOMContentLoaded', async () => {
         if (!(await daChiedere())) return;
